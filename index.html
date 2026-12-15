@@ -210,16 +210,17 @@
     const sharedConfigured=Boolean(firebaseConfig);
     const sharedEnabled=Boolean(firebaseConfig?.apiKey&&firebaseConfig?.databaseURL&&window.firebase);
     if(sharedEnabled)firebase.initializeApp(firebaseConfig);
-    function statePayload(){return {students,records,attendance,offsetRequests,notifications};}
+    let resetVersion=0;
+    function statePayload(){return {resetVersion,students,records,attendance,offsetRequests,notifications};}
     function saveLocal(){try{localStorage.setItem('dadaeStudents',JSON.stringify(students));localStorage.setItem('dadaeRecords',JSON.stringify(records));localStorage.setItem('dadaeAttendance',JSON.stringify(attendance));localStorage.setItem('dadaeOffsetRequests',JSON.stringify(offsetRequests));localStorage.setItem('dadaeNotifications',JSON.stringify(notifications));}catch(error){console.warn('기기 저장 공간이 부족합니다.',error);}}
     function persist(){saveLocal();if(sharedRef&&sharedReady)sharedRef.set(statePayload()).catch(error=>toast('공유 저장 실패: 인터넷 연결을 확인해 주세요.'));}
-    function applySharedState(data){if(!data)return;const incoming=data.offsetRequests||[];if(lastSharedRequestIds&&role==='teacher'){
+    function applySharedState(data){if(!data)return;resetVersion=data.resetVersion||0;const incoming=data.offsetRequests||[];if(lastSharedRequestIds&&role==='teacher'){
       const fresh=incoming.filter(r=>!lastSharedRequestIds.has(r.id)&&['pending','proof-pending'].includes(r.status));
       const proofSubmissions=incoming.filter(r=>lastSharedStatuses?.get(r.id)==='approved'&&r.status==='proof-pending');
       if(fresh.length||proofSubmissions.length){notificationTone();toast(`🔔 새 상쇄활동 알림 ${fresh.length+proofSubmissions.length}건`);}
     }
     lastSharedRequestIds=new Set(incoming.map(r=>r.id));lastSharedStatuses=new Map(incoming.map(r=>[r.id,r.status]));students=mergeRoster(data.students,data.records||[]);records=data.records||[];attendance=data.attendance||[];offsetRequests=incoming;notifications=data.notifications||[];saveLocal();if(role){render();if(role==='student')showNewStudentNotification();}}
-    function addStudentNotification(studentId,message){notifications.unshift({id:`notice-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,studentId,message,createdAt:new Date().toISOString()});notifications=notifications.slice(0,100);}
+    function addStudentNotification(offsetId,studentId,message){notifications.unshift({offsetId,id:`notice-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,studentId,message,createdAt:new Date().toISOString()});notifications=notifications.slice(0,100);}
     function showNewStudentNotification(){if(!user)return false;const latest=notifications.find(n=>n.studentId===user.id);if(!latest)return false;const key=`dadaeSeenNotification-${user.id}`;if(localStorage.getItem(key)===latest.id)return false;localStorage.setItem(key,latest.id);notificationTone();toast(`🔔 ${latest.message}`);return true;}
     async function connectSharedAccount(email,password){
       if(sharedConfigured&&!sharedEnabled)throw new Error('Firebase 설정 또는 SDK를 불러오지 못했습니다.');
@@ -236,7 +237,7 @@
     function loginWithAccount(account){role=account.role;user=role==='student'?students.find(s=>s.id===account.userId):teacher;selectedClass=role==='student'?studentClass(user):'34';page='home';show('appScreen');render();subscribeCommunity();if(role==='teacher'){const pendingCount=offsetRequests.filter(r=>['pending','proof-pending'].includes(r.status)).length;if(pendingCount){notificationTone();toast(`🔔 확인할 상쇄활동 알림 ${pendingCount}건이 있습니다.`);return true;}}else return showNewStudentNotification();return false;}
     window.addEventListener('DOMContentLoaded',()=>{const tips=['TIP · 모바일 학생증을 간편하게 사용하세요.','TIP · 급식과 일정을 한눈에 확인하세요.','TIP · 상벌점을 바로 확인하세요.'];const tip=document.getElementById('splashTip');let index=0;const timer=setInterval(()=>{index=(index+1)%tips.length;tip.classList.remove('changing');void tip.offsetWidth;tip.textContent=tips[index];tip.classList.add('changing');},900);setTimeout(()=>{clearInterval(timer);document.getElementById('splashScreen').classList.add('splash-out');setTimeout(()=>{const savedEmail=localStorage.getItem('dadaeRememberedEmail');const account=demoAccounts.find(a=>a.email===savedEmail);{show('roleScreen');if(account)document.querySelector('.login-form input[name="email"]').value=account.email;}},350);},3900);});
     async function demoEmailLogin(e){e.preventDefault();unlockNotificationAudio();const f=new FormData(e.target),email=String(f.get('email')||'').trim().toLowerCase(),password=String(f.get('password')||'');document.getElementById('loginError').style.display='none';if(!email||!password){loginError('학교 이메일과 비밀번호를 모두 입력해 주세요.');return;}const account=demoAccounts.find(a=>a.email===email);if(!account){loginError('등록되지 않은 학교 이메일 또는 비밀번호입니다.');return;}const button=e.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='로그인 중…';try{await connectSharedAccount(email,password);if(f.get('remember'))localStorage.setItem('dadaeRememberedEmail',account.email);else localStorage.removeItem('dadaeRememberedEmail');if(!loginWithAccount(account))toast(nameOf(user)+'님, 환영합니다.');}catch(error){loginError('공유 계정에 연결하지 못했습니다. Firebase 계정과 인터넷 연결을 확인해 주세요.');console.error(error);}finally{button.disabled=false;button.textContent='로그인';}}
-    function logout(){localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;if(sharedEnabled)firebase.auth().signOut();user=null;role=null;show('roleScreen');}
+    function logout(){shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;if(sharedEnabled)firebase.auth().signOut();user=null;role=null;show('roleScreen');}
     function nav(items){document.getElementById('bottomNav').innerHTML=items.map(x=>`<button class="${page===x.id||(x.id==='id'&&page==='nfc')?'active':''}" onclick="page='${x.id}';render()"><span>${x.icon}</span>${x.label}</button>`).join('');}
     function subscribeCommunity(){
       if(communityRef)communityRef.off();communityRef=null;communityData={};
@@ -298,7 +299,7 @@
     function isSchoolDay(value){const d=new Date(value+'T12:00:00'),day=d.getDay();return value>=todayKey()&&day!==0&&day!==6&&!nonSchoolDays.includes(value);}
     function updateActivityTime(activity){document.getElementById('activityTimeHint').textContent=`활동 시간 · ${activityTimes[activity]}  |  상쇄 가능 · ${activityScores[activity]}점`;document.querySelector('#modal input[name="score"]').value=activityScores[activity];}
     function openOffsetRequest(studentId){document.getElementById('modal').innerHTML=`<div class="sheet"><div class="sheet-head"><div><h2>상쇄활동 신청</h2><small>생활안전부 부장 한기동 선생님께 전달됩니다.</small></div><button class="close" onclick="closeModal()">×</button></div><form class="edit-form" onsubmit="submitOffsetRequest(event,'${studentId}')"><label>활동 종류<select name="activity" onchange="updateActivityTime(this.value)"><option>교내 환경정화 봉사</option><option>교문지도</option><option>도서관 정리 봉사</option><option>생활안전교육 이수</option></select></label><div id="activityTimeHint" class="record" style="margin:0">활동 시간 · 학교 가는 날  |  상쇄 가능 · 2점</div><label>활동 예정일<input name="activityDate" type="date" min="${todayKey()}" value="${todayKey()}" required></label><label>상쇄 가능 점수<input name="score" type="number" value="2" readonly></label><label>활동 내용<input name="note" placeholder="예: 교내 환경정화 활동 참여" required></label><button class="primary" type="submit">신청서 제출</button><p style="font-size:11px;margin:0;color:var(--muted)">주말과 휴업일에는 활동을 신청할 수 없습니다.</p></form></div>`;document.getElementById('modal').classList.remove('hidden');}
-    function submitOffsetRequest(e,studentId){e.preventDefault();const f=new FormData(e.target),activity=f.get('activity'),activityDate=f.get('activityDate');if(!isSchoolDay(activityDate)){toast('주말 또는 휴업일은 활동 예정일로 선택할 수 없습니다.');return;}offsetRequests.unshift({id:'offset-'+Date.now(),studentId,activity,activityDate,activityTime:activityTimes[activity],score:activityScores[activity],note:f.get('note'),status:'pending',date:todayLabel()});persist();notificationTone();closeModal();render();toast('🔔 신청 완료! 한기동 선생님께 알림이 전달되었습니다.');}
+    function submitOffsetRequest(e,studentId){e.preventDefault();const f=new FormData(e.target),activity=f.get('activity'),activityDate=f.get('activityDate');if(!isSchoolDay(activityDate)){toast('주말 또는 휴업일은 활동 예정일로 선택할 수 없습니다.');return;}offsetRequests.unshift({id:'offset-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),studentId,activity,activityDate,activityTime:activityTimes[activity],score:activityScores[activity],note:f.get('note'),status:'pending',date:todayLabel()});persist();notificationTone();closeModal();render();toast('🔔 신청 완료! 한기동 선생님께 알림이 전달되었습니다.');}
     function nfcTag(studentId){
       const zone=document.getElementById('tagZone'),checkedAt=new Date(),date=todayKey(checkedAt),time=attendanceTime(checkedAt);
       zone.classList.add('tagging');tone();
@@ -317,25 +318,85 @@
     let notificationAudioContext=null;
     function unlockNotificationAudio(){try{notificationAudioContext ||= new (window.AudioContext||window.webkitAudioContext)();notificationAudioContext.resume();}catch(e){}}
     function notificationTone(){try{unlockNotificationAudio();const c=notificationAudioContext,g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(.1,c.currentTime);[659,784,988].forEach((frequency,index)=>{const o=c.createOscillator(),start=c.currentTime+index*.16;o.connect(g);o.frequency.value=frequency;o.start(start);o.stop(start+.13);});g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.62);}catch(e){}}
+    function canResetDemo(){
+      return role==='teacher' && user?.id==='t1' && sharedReady && sharedRef &&
+        window.firebase?.auth().currentUser?.email==='hangidong.te@dadae.hs.kr';
+    }
+    function demoPlan(state,room){
+      const roster=state.students||[], ids=new Set(roster.filter(s=>room==='all'||studentClass(s)===room).map(s=>s.id));
+      const rows=(state.offsetRequests||[]).filter(r=>ids.has(r.studentId)&&r.date===todayLabel()&&r.activityDate===todayKey());
+      const affected=roster.filter(s=>rows.some(r=>r.studentId===s.id)).map(s=>{
+        const restore=rows.filter(r=>r.studentId===s.id&&r.status==='completed').reduce((n,r)=>n+Number(r.deducted||0),0);
+        return {id:s.id,name:nameOf(s),before:s.demerit,after:s.demerit+restore};
+      });
+      return {room,version:state.resetVersion||0,affected,items:rows.map(r=>[r.id,r.status])};
+    }
+    function resetDemoState(state,plan){
+      const ids=new Set(plan.items.map(item=>item[0]));
+      const next={...state,resetVersion:plan.version+1};
+      next.students=state.students.map(s=>{
+        const change=plan.affected.find(a=>a.id===s.id);
+        return change?{...s,demerit:change.after}:s;
+      });
+      next.offsetRequests=state.offsetRequests.filter(r=>!ids.has(r.id));
+      next.records=(state.records||[]).filter(r=>!ids.has(r.offsetId));
+      next.notifications=(state.notifications||[]).filter(n=>!ids.has(n.offsetId));
+      return next;
+    }
+    let shownPlan=null;
+    function showResetDemo(room=''){
+      if(!canResetDemo())return;
+      const modal=document.getElementById('modal');
+      shownPlan=room?demoPlan(statePayload(),room):null;
+      const details=shownPlan?.affected.map(a=>`<p>${escapeHTML(a.name)} · 벌점 ${a.before}점 → ${a.after}점</p>`).join('');
+      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>오늘의 상쇄활동 시연 초기화</h2><button class="close" onclick="closeModal()">×</button></div>
+        <div class="edit-form"><label>시연한 학생의 반<select onchange="showResetDemo(this.value)"><option value="">반 선택</option>
+        ${classRooms.map(c=>`<option value="${c}" ${c===room?'selected':''}>${classLabel(c)}</option>`).join('')}
+        <option value="all" ${room==='all'?'selected':''}>전체 반</option></select></label>
+        <p>오늘 신청한 오늘 활동만 초기화합니다. 신청·인증 사진·처리 결과와 연결된 알림 및 상쇄 내역을 삭제하고 실제 차감한 벌점을 돌려줍니다. 등교 기록과 수동 상벌점은 유지됩니다.</p>
+        ${details|| (room?'해당하는 신청이 없습니다.':'')}
+        <button class="primary" style="background:#a32e32" ${details?'':'disabled'} onclick="confirmDemoReset(this)">${shownPlan?.items.length||0}건 초기화</button>
+        <button class="secondary" onclick="closeModal()">취소</button></div></div>`;
+      modal.classList.remove('hidden');
+    }
+    async function confirmDemoReset(button){
+      const plan=shownPlan;
+      if(!canResetDemo()||!plan?.items.length||button.disabled)return;
+      if(!confirm(`${plan.room==='all'?'전체 반':classLabel(plan.room)} · 오늘 상쇄활동 ${plan.items.length}건을 초기화할까요? 삭제한 사진과 신청은 복구할 수 없습니다.`))return;
+      button.disabled=true;
+      try{
+        const result=await sharedRef.transaction(current=>{
+          if(!current||!canResetDemo()||JSON.stringify(demoPlan(current,plan.room))!==JSON.stringify(plan))return;
+          return resetDemoState(current,plan);
+        },undefined,false);
+        if(!result.committed){toast('기록이 변경됐습니다. 다시 확인해 주세요.');showResetDemo(plan.room);return;}
+        shownPlan=null;closeModal();toast('상쇄활동 시연 초기화 완료');
+      }catch(error){toast('초기화 실패 · 연결과 선생님 권한을 확인해 주세요.');}
+      finally{button.disabled=false;}
+    }
     function renderTeacher(){const pending=offsetRequests.filter(r=>r.status==='pending'),proofPending=offsetRequests.filter(r=>r.status==='proof-pending'),alertCount=pending.length+proofPending.length;let body='';if(page==='home')body=`<div class="topbar"><div><h2>한기동 선생님</h2><p class="welcome">수학 · 3학년 4반 담임 · 생활안전부 부장</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="card" style="background:linear-gradient(135deg,#fff7df,#fff);border-color:#f5dfab"><b>학생 생활기록 관리</b><p style="font-size:13px;margin-bottom:0">학생별 상벌점을 조회하고 즉시 수정할 수 있습니다.</p></div><button class="card ${alertCount?'notification-alert':''}" style="width:100%;text-align:left;margin-top:12px" onclick="page='requests';render()"><b>🔔 확인할 상쇄활동 ${alertCount}건</b><p style="font-size:13px;margin:5px 0 0">${alertCount?`일정 승인 ${pending.length}건 · 활동 인증 ${proofPending.length}건`:'새로운 상쇄활동 알림이 없습니다.'}</p></button><div class="section-title"><h2>관리 학생</h2><button onclick="page='students';render()">전체 보기</button></div>${students.map(s=>teacherRow(s)).join('')}<div class="section-title"><h2>오늘의 등교</h2></div><div class="card"><b>${attendance.filter(a=>a.date===todayKey()&&a.checkedAt).length}명</b> <small>오늘 등교 완료</small></div>`;
       else if(page==='students')body=`<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">학생 관리</h1><p class="sub">상벌점 부여·차감 및 학생 정보 수정</p><input class="filter" placeholder="이름으로 학생 찾기" oninput="filterStudents(this.value)"><div id="studentRows">${students.map(s=>teacherRow(s)).join('')}</div>`;
       else if(page==='attendance')body=listPage('등교 기록',todayLabel(),attendance.filter(a=>a.date===todayKey()&&a.checkedAt).length?attendance.filter(a=>a.date===todayKey()&&a.checkedAt).map(a=>{const s=students.find(x=>x.id===a.studentId);return `<div class="list-item"><div class="list-icon">${a.late?'⚠':'✓'}</div><div><b>${nameOf(s)}</b><small>등교 체크 시연 · ${a.time}</small></div><span class="${a.late?'demerit':'merit'}">${a.late?'지각 · 벌점 1점':'정상 등교'}</span></div>`}).join(''):'<div class="empty">오늘 등교 체크 기록이 없습니다.</div>');
       else if(page==='requests')body=listPage('상쇄활동 알림',`일정 승인 ${pending.length}건 · 활동 인증 ${proofPending.length}건`,offsetRequests.length?offsetRequests.map(teacherRequestHTML).join(''):'<div class="empty">상쇄활동 신청 내역이 없습니다.</div>');
       else if(page==='community')body=communityHTML();
+      if(canResetDemo()&&['home','requests'].includes(page)){
+        const resetButton='<button class="secondary" style="margin:12px 0;width:100%" onclick="showResetDemo()">상쇄활동 시연 초기화</button>';
+        body=page==='home'?body.replace('<div class="section-title">',resetButton+'<div class="section-title">'):resetButton+body;
+      }
       document.getElementById('appContent').innerHTML=body;if(page==='attendance')document.getElementById('appContent').insertAdjacentHTML('beforeend',teacherWeeklyAttendanceHTML());nav([{id:'home',icon:'⌂',label:'홈'},{id:'students',icon:'👥',label:'학생 관리'},{id:'attendance',icon:'✓',label:'등교 기록'},{id:'community',icon:'💬',label:'커뮤니티'},{id:'requests',icon:'🔔',label:'알림'}]);}
     function teacherRow(s){return `<div class="person-row"><div class="avatar" style="background:${s.color}">${nameOf(s).slice(0,1)}</div><div><b>${nameOf(s)}</b><small>${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</small></div><div class="points-badge"><span class="merit">+${s.merit}</span> / <span class="demerit">-${s.demerit}</span></div><button onclick="openStudent('${s.id}')">관리</button></div>`;}
     function teacherRequestHTML(r){const s=students.find(x=>x.id===r.studentId),labels={pending:'일정 승인 대기',approved:'활동 대기','proof-pending':'인증 확인 필요',completed:'상쇄 완료',rejected:'신청 반려'};return `<div class="card" style="margin-top:10px"><div class="list-item"><div class="list-icon">🔔</div><div><b>${nameOf(s)} · ${r.activity}</b><small>활동 예정 ${r.activityDate} · ${r.activityTime} · ${r.score}점 상쇄</small></div><span class="value">${labels[r.status]||r.status}</span></div><p style="font-size:12px;color:var(--muted)">신청 내용: ${escapeHTML(r.note)}</p>${r.status==='pending'?`<div style="display:flex;gap:8px"><button class="secondary" style="flex:1" onclick="reviewOffset('${r.id}','approved')">일정 승인</button><button class="secondary" style="flex:1;color:var(--red);background:#fff0f1" onclick="reviewOffset('${r.id}','rejected')">반려</button></div>`:''}${r.status==='approved'?'<p class="record">일정 승인 완료 · 학생의 활동 인증을 기다리는 중</p>':''}${r.status==='proof-pending'?`<div class="proof-guide"><b>학생 활동 기록</b><br>${escapeHTML(r.proofText)}${r.proofCapturedAt?`<small style="display:block;margin-top:6px">앱에서 촬영: ${escapeHTML(r.proofCapturedAt)}</small>`:''}<small style="display:block">제출: ${escapeHTML(r.proofSubmittedAt)}</small></div><img class="proof-photo" src="${r.proofPhoto}" alt="학생 활동 인증 사진"><div style="display:flex;gap:8px;margin-top:10px"><button class="secondary" style="flex:1" onclick="reviewProof('${r.id}',true)">인증 승인·벌점 상쇄</button><button class="secondary" style="flex:1;color:var(--red);background:#fff0f1" onclick="reviewProof('${r.id}',false)">인증 반려</button></div>`:''}${r.status==='completed'?`<p class="record">✓ 활동 인증 완료 · 벌점 ${r.deducted||0}점 상쇄됨</p>`:''}</div>`;}
     function reviewOffset(id,status){
       const request=offsetRequests.find(r=>r.id===id);if(!request||request.status!=='pending')return;
       request.status=status;request.reviewedAt=todayLabel();
-      addStudentNotification(request.studentId,status==='approved'?`${request.activity} 신청이 승인됐습니다. 활동 후 인증 기록을 올려 주세요.`:`${request.activity} 신청이 반려됐습니다.`);
+      addStudentNotification(request.id,request.studentId,status==='approved'?`${request.activity} 신청이 승인됐습니다. 활동 후 인증 기록을 올려 주세요.`:`${request.activity} 신청이 반려됐습니다.`);
       persist();render();toast(status==='approved'?'활동 일정을 승인했습니다. 인증 완료 전에는 벌점이 차감되지 않습니다.':'상쇄활동 신청을 반려했습니다.');
     }
     function reviewProof(id,approved){
       const request=offsetRequests.find(r=>r.id===id);if(!request||request.status!=='proof-pending')return;const s=students.find(x=>x.id===request.studentId);
-      if(approved){const deducted=Math.min(s.demerit,request.score);s.demerit-=deducted;request.deducted=deducted;request.status='completed';request.completedAt=todayLabel();records.unshift({studentId:s.id,type:'demerit',score:deducted,delta:-deducted,reason:`상쇄활동 완료: ${request.activity}`,date:todayLabel()});}
+      if(approved){const deducted=Math.min(s.demerit,request.score);s.demerit-=deducted;request.deducted=deducted;request.status='completed';request.completedAt=todayLabel();records.unshift({studentId:s.id,type:'demerit',offsetId:request.id,score:deducted,delta:-deducted,reason:`상쇄활동 완료: ${request.activity}`,date:todayLabel()});}
       else{request.status='approved';delete request.proofPhoto;delete request.proofText;request.proofRejectedAt=todayLabel();}
-      addStudentNotification(request.studentId,approved?`${request.activity} 인증이 승인되어 벌점 ${request.deducted}점이 상쇄됐습니다.`:`${request.activity} 활동 인증이 반려됐습니다. 다시 제출해 주세요.`);
+      addStudentNotification(request.id,request.studentId,approved?`${request.activity} 인증이 승인되어 벌점 ${request.deducted}점이 상쇄됐습니다.`:`${request.activity} 활동 인증이 반려됐습니다. 다시 제출해 주세요.`);
       persist();render();toast(approved?`${nameOf(s)} 학생의 인증을 승인해 벌점 ${request.deducted}점을 상쇄했습니다.`:'인증을 반려했습니다. 학생이 다시 제출할 수 있습니다.');
     }
     function filterStudents(q){document.getElementById('studentRows').innerHTML=students.filter(s=>nameOf(s).includes(q)).map(teacherRow).join('')||'<div class="empty">검색 결과가 없습니다.</div>';}
