@@ -68,14 +68,14 @@
   <script>
     const baseStudents = [
       {id:'s1',name:'박나빈',studentNo:'1113',grade:1,gender:'여',number:13,merit:2,demerit:0,color:'#e56c95'},
-      {id:'s2',name:'서연아',studentNo:'1319',grade:1,gender:'여',number:19,merit:0,demerit:4,color:'#a76eea'},
+      {id:'s2',name:'서연아',studentNo:'1119',grade:1,gender:'여',number:19,merit:0,demerit:4,color:'#a76eea'},
       {id:'s3',name:'정기영',studentNo:'2726',grade:2,gender:'남',number:26,merit:1,demerit:7,color:'#377fe4'},
       {id:'s4',name:'조소영',studentNo:'3417',grade:3,gender:'여',number:17,merit:2,demerit:1,color:'#f0925c'},
       {id:'s5',name:'김서윤',studentNo:'1605',grade:1,gender:'',number:5,merit:4,demerit:2,pointsInitialized:true,color:'#087c71'},
-      {id:'s6',name:'최도윤',studentNo:'2326',grade:2,gender:'',number:26,merit:1,demerit:5,pointsInitialized:true,color:'#4555bb'},
+      {id:'s6',name:'최도윤',studentNo:'2725',grade:2,gender:'',number:25,merit:1,demerit:5,pointsInitialized:true,color:'#4555bb'},
       {id:'s7',name:'최민서',studentNo:'2827',grade:2,gender:'',number:27,merit:5,demerit:0,pointsInitialized:true,color:'#bd454d'},
       {id:'s8',name:'한지우',studentNo:'3129',grade:3,gender:'',number:29,merit:3,demerit:3,pointsInitialized:true,color:'#956800'},
-      {id:'s9',name:'윤서현',studentNo:'3518',grade:3,gender:'',number:18,merit:2,demerit:1,pointsInitialized:true,color:'#126f98'},
+      {id:'s9',name:'윤서현',studentNo:'3418',grade:3,gender:'',number:18,merit:2,demerit:1,pointsInitialized:true,color:'#126f98'},
       {id:'s10',name:'안준혁',studentNo:'3715',grade:3,gender:'',number:15,merit:0,demerit:9,pointsInitialized:true,color:'#547521'}
     ];
     function mergeRoster(saved,history=[]){
@@ -83,6 +83,10 @@
       for(const student of baseStudents){
         const current=roster.find(item=>item.id===student.id);
         if(!current)roster.push({...student});
+        if(current && ({s2:'13',s6:'23',s9:'35'})[student.id]===String(current.studentNo).slice(0,2)){
+          current.number=student.number;
+          current.studentNo=student.studentNo;
+        }
         if(current && !current.number && current.studentNo===student.studentNo.slice(0,2)+'--'){
           current.number=student.number;
           current.studentNo=student.studentNo;
@@ -167,16 +171,16 @@
     const mealMonthLabel = month => `2026년 ${month}월`;
     function setMealMonth(month){selectedMealMonth=month;render();}
     const timetables = {
-      s1:{mon:['한국사2','통합과학2','통합사회2','공통영어2','', '체육2','공통수학2'],tue:['한국사2','통합사회2','공통수학2','공통국어2','통합과학2','공통영어2','미술'],wed:['통합사회2','공통국어2','공통수학2','통합과학2','미술','미술',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
-      s2:{mon:['통합사회2','통합과학2','공통국어2','공통수학2','','공통영어2','체육2'],tue:['공통영어2','체육2','진로와 직업','공통수학2','공통국어2','한국사2','통합과학2'],wed:['공통국어2','통합사회2','공통영어2','통합과학2','진로와 직업','한국사2',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
-      s5:{mon:['공통수학2','진로와 직업','공통영어2','통합사회2','','공통국어2','통합과학2'],tue:['공통국어2','통합사회2','통합과학2','체육2','음악','한국사2','공통수학2'],wed:['한국사2','공통영어2','통합과학2','음악','통합사회2','공통수학2',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
-      s6:{mon:['인간과 심리','일본어 회화','미적분Ⅰ','화법과 언어','','영어Ⅱ','스포츠 생활2'],tue:['영어Ⅱ','미술 창작','미술 창작','윤리와 사상','세포와 물질대사','화법과 언어','법과 사회'],wed:['일본어 회화','윤리와 사상','화법과 언어','미적분Ⅰ','세포와 물질대사','영어Ⅱ',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
-      s3:{mon:['인간과 심리','미적분Ⅰ','스포츠 생활2','영어Ⅱ','','중국 문화','화법과 언어'],tue:['화법과 언어','미적분Ⅰ','스포츠 생활2','세계사','여행지리','영어Ⅱ','화학 반응의 세계'],wed:['중국 문화','세계사','화법과 언어','영어Ⅱ','여행지리','음악 연주와 창작',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
-      s7:{mon:['화법과 언어','진로활동','음악 연주와 창작','미적분Ⅰ','','영어Ⅱ','인간과 심리'],tue:['스포츠 생활2','영어Ⅱ','미적분Ⅰ','지구시스템과학','운동과 건강','화법과 언어','여행지리'],wed:['미적분Ⅰ','지구시스템과학','중국 문화','인간과 심리','운동과 건강','영어Ⅱ',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
-      s8:seniorWeek(['생명과학 실험','한국사','심리학'],['논술','화학 실험','심화 영어Ⅰ'],['진로활동','화학 실험','진로활동','생명과학 실험'],['심리학','스포츠 경기 실습','논술']),
-      s4:seniorWeek(['[보강]현대문학 감상','스포츠 생활','철학'],['한국사','심화 영어Ⅰ','심화 수학Ⅰ'],['논술','심화 영어Ⅰ','논술','현대문학 감상'],['철학','지역 이해','한국사']),
-      s9:seniorWeek(['지구과학 실험','한국사','수학과제 탐구'],['스포츠 생활','현대문학 감상','사회 탐구 방법'],['논술','현대문학 감상','논술','지구과학 실험'],['수학과제 탐구','심화 영어Ⅰ','논술']),
-      s10:seniorWeek(['수학과제 탐구','논술','심화 영어Ⅰ'],['논술','사회 탐구 방법','물리학 실험'],['스포츠 생활','사회 탐구 방법','스포츠 생활','수학과제 탐구'],['심화 영어Ⅰ','현대문학 감상','한국사'])
+      '11':{mon:['한국사2','통합과학2','통합사회2','공통영어2','', '체육2','공통수학2'],tue:['한국사2','통합사회2','공통수학2','공통국어2','통합과학2','공통영어2','미술'],wed:['통합사회2','공통국어2','공통수학2','통합과학2','미술','미술',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
+      '13':{mon:['통합사회2','통합과학2','공통국어2','공통수학2','','공통영어2','체육2'],tue:['공통영어2','체육2','진로와 직업','공통수학2','공통국어2','한국사2','통합과학2'],wed:['공통국어2','통합사회2','공통영어2','통합과학2','진로와 직업','한국사2',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
+      '16':{mon:['공통수학2','진로와 직업','공통영어2','통합사회2','','공통국어2','통합과학2'],tue:['공통국어2','통합사회2','통합과학2','체육2','음악','한국사2','공통수학2'],wed:['한국사2','공통영어2','통합과학2','음악','통합사회2','공통수학2',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
+      '23':{mon:['인간과 심리','일본어 회화','미적분Ⅰ','화법과 언어','','영어Ⅱ','스포츠 생활2'],tue:['영어Ⅱ','미술 창작','미술 창작','윤리와 사상','세포와 물질대사','화법과 언어','법과 사회'],wed:['일본어 회화','윤리와 사상','화법과 언어','미적분Ⅰ','세포와 물질대사','영어Ⅱ',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
+      '27':{mon:['인간과 심리','미적분Ⅰ','스포츠 생활2','영어Ⅱ','','중국 문화','화법과 언어'],tue:['화법과 언어','미적분Ⅰ','스포츠 생활2','세계사','여행지리','영어Ⅱ','화학 반응의 세계'],wed:['중국 문화','세계사','화법과 언어','영어Ⅱ','여행지리','음악 연주와 창작',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
+      '28':{mon:['화법과 언어','진로활동','음악 연주와 창작','미적분Ⅰ','','영어Ⅱ','인간과 심리'],tue:['스포츠 생활2','영어Ⅱ','미적분Ⅰ','지구시스템과학','운동과 건강','화법과 언어','여행지리'],wed:['미적분Ⅰ','지구시스템과학','중국 문화','인간과 심리','운동과 건강','영어Ⅱ',''],thu:Array(7).fill('자율적교육과정'),fri:[...Array(5).fill('자율적교육과정'),'동아리활동','동아리활동']},
+      '31':seniorWeek(['생명과학 실험','한국사','심리학'],['논술','화학 실험','심화 영어Ⅰ'],['진로활동','화학 실험','진로활동','생명과학 실험'],['심리학','스포츠 경기 실습','논술']),
+      '34':seniorWeek(['[보강]현대문학 감상','스포츠 생활','철학'],['한국사','심화 영어Ⅰ','심화 수학Ⅰ'],['논술','심화 영어Ⅰ','논술','현대문학 감상'],['철학','지역 이해','한국사']),
+      '35':seniorWeek(['지구과학 실험','한국사','수학과제 탐구'],['스포츠 생활','현대문학 감상','사회 탐구 방법'],['논술','현대문학 감상','논술','지구과학 실험'],['수학과제 탐구','심화 영어Ⅰ','논술']),
+      '37':seniorWeek(['수학과제 탐구','논술','심화 영어Ⅰ'],['논술','사회 탐구 방법','물리학 실험'],['스포츠 생활','사회 탐구 방법','스포츠 생활','수학과제 탐구'],['심화 영어Ⅰ','현대문학 감상','한국사'])
     };
     const weekdayKeys=['sun','mon','tue','wed','thu','fri','sat'];
     function seniorWeek(tue,wed,thu,fri){
@@ -185,10 +189,10 @@
     }
     function schoolDayKey(date){return weekdayKeys[new Date(todayKey(date)+'T00:00:00Z').getUTCDay()];}
     function arrivalLimit(s,date=new Date()){
-      const lessons=timetables[s.id]?.[schoolDayKey(date)];
+      const lessons=timetables[studentClass(s)]?.[schoolDayKey(date)];
       return s.grade===3 && lessons && !lessons[0] && lessons[1]?'09:40:00':'08:15:00';
     }
-    function nextClass(s,now=new Date()){const key=schoolDayKey(now),lessons=timetables[s.id]?.[key];if(!lessons)return null;const starts=['08:40','09:40','10:40','11:40','13:30','14:30','15:30'];const time=attendanceTime(now).slice(0,5);const index=starts.findIndex((start,i)=>time<start||time<['09:30','10:30','11:30','12:30','14:20','15:20','16:20'][i]);if(index<0)return null;const period=lessons.findIndex((subject,i)=>i>=index&&subject);return period<0?null:{period:period+1,subject:lessons[period],start:starts[period],day:key};}
+    function nextClass(s,now=new Date()){const key=schoolDayKey(now),lessons=timetables[studentClass(s)]?.[key];if(!lessons)return null;const starts=['08:40','09:40','10:40','11:40','13:30','14:30','15:30'];const time=attendanceTime(now).slice(0,5);const index=starts.findIndex((start,i)=>time<start||time<['09:30','10:30','11:30','12:30','14:20','15:20','16:20'][i]);if(index<0)return null;const period=lessons.findIndex((subject,i)=>i>=index&&subject);return period<0?null:{period:period+1,subject:lessons[period],start:starts[period],day:key};}
     const notices = [{title:'2026학년도 2학기 중간고사 안내',date:'2026.10.19'},{title:'교내 과학 탐구 발표회 참가 안내',date:'2026.10.16'},{title:'가을 현장체험학습 가정통신문',date:'2026.10.13'}];
     // 2026년 10월 21일 이후 학사 일정 (시간 수치 열 제외)
     const schedules = [
@@ -238,7 +242,7 @@
       scheduleMidnight();
     });
     let role = null, user = null, page='home';
-    const classRooms=['11','13','16','23','27','28','31','34','35','37'];
+    const classRooms=[...new Set(baseStudents.map(s=>s.studentNo.slice(0,2)))].sort();
     const classLabel=id=>`${id[0]}학년 ${id[1]}반`;
     const studentClass=id=>String(id.studentNo).slice(0,2);
     let selectedClass='34',communityRef=null,communityData={};
@@ -370,7 +374,7 @@
       s7:'student-7.png',s6:'student-6.png',s5:'student-5.png'
     };
     function studentCard(s){return `<article class="physical-id"><div class="physical-title">학생증</div><div class="physical-photo">${studentPhotos[s.id]?`<img class="student-photo" src="./${encodeURIComponent(studentPhotos[s.id])}" alt="${nameOf(s)} 학생증 사진" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="photo-fallback" hidden>사진 준비 중</span>`:'<span class="photo-fallback">사진 준비 중</span>'}</div><div class="physical-name"><span>성명</span><b>${nameOf(s)}</b></div><div class="physical-meta"><div><span>학번</span><b>${s.studentNo}</b></div><div><span>학적</span><b>${s.grade}학년 ${s.studentNo.slice(1,2)}반 ${s.number?s.number+'번':''}</b></div></div><div class="id-code"><img class="demo-qr" src="./demo-student-qr.png" alt="시연용 QR 코드"><img class="demo-barcode" src="./demo-student-barcode.svg" alt="시연용 바코드"></div><div class="physical-school"><span>다대고등학교</span><small>DADAE HIGH SCHOOL</small></div></article>`;}
-    function timetableView(s){if(!timetables[s.id])return '<p class="nutrition">우리 반 시간표 등록 예정입니다.</p>';const schedule=timetables[s.id],next=nextClass(s),days=[['월','mon'],['화','tue'],['수','wed'],['목','thu'],['금','fri']];return `${s.grade===3?'<p class="nutrition">수능 후 일정 · 화·수·금은 2교시 등교, 목요일은 1교시 등교입니다. 화~금은 4교시 후 점심을 먹고 하교합니다. 월요일은 현장체험학습 후 5~6교시 봉사활동이 있습니다.</p>':''}<div class="timetable"><div class="head">교시</div>${days.map(d=>`<div class="head">${d[0]}</div>`).join('')}${(s.grade===3?[1,2,3,4,5,6]:[1,2,3,4,5,6,7]).map((period,i)=>`<div class="head">${period}</div>${days.map(d=>`<div class="${next?.period===period&&next.day===d[1]?'next':''}">${schedule[d[1]][i]||'—'}</div>`).join('')}`).join('')}</div><p class="nutrition">${s.grade}학년 ${s.studentNo.slice(1,2)}반 시간표 · 초록 테두리는 다음 수업입니다.</p>`;}
+    function timetableView(s){if(!timetables[studentClass(s)])return '<p class="nutrition">우리 반 시간표 등록 예정입니다.</p>';const schedule=timetables[studentClass(s)],next=nextClass(s),days=[['월','mon'],['화','tue'],['수','wed'],['목','thu'],['금','fri']];return `${s.grade===3?'<p class="nutrition">수능 후 일정 · 화·수·금은 2교시 등교, 목요일은 1교시 등교입니다. 화~금은 4교시 후 점심을 먹고 하교합니다. 월요일은 현장체험학습 후 5~6교시 봉사활동이 있습니다.</p>':''}<div class="timetable"><div class="head">교시</div>${days.map(d=>`<div class="head">${d[0]}</div>`).join('')}${(s.grade===3?[1,2,3,4,5,6]:[1,2,3,4,5,6,7]).map((period,i)=>`<div class="head">${period}</div>${days.map(d=>`<div class="${next?.period===period&&next.day===d[1]?'next':''}">${schedule[d[1]][i]||'—'}</div>`).join('')}`).join('')}</div><p class="nutrition">${s.grade}학년 ${s.studentNo.slice(1,2)}반 시간표 · 초록 테두리는 다음 수업입니다.</p>`;}
     function mealMonth(month){const today=todayKey(),calendar=mealCalendars[month];return Object.entries(calendar).map(([day,menu])=>{const isToday=today===`2026-${pad(month)}-${pad(day)}`;return `<article class="meal-day ${isToday?'today':''}"><div class="meal-date">${month}월 ${day}일${isToday?'<small>오늘</small>':''}</div><div class="meal-menu">${menu.map(item=>`<div>${item}</div>`).join('')}</div></article>`;}).join('') + (month===12?'<article class="meal-day"><div class="meal-date">12월 25일</div><div class="meal-menu">크리스마스 · 급식 없음</div></article>':'');}
     function listPage(title,sub,content){return `<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">${title}</h1><p class="sub">${sub}</p><div class="card">${content}</div>`;}
     function recordHTML(r){const delta=r.delta ?? (r.type==='merit'?r.score:-r.score);return `<div class="list-item"><div class="list-icon">${r.type==='merit'?'✨':'⚠️'}</div><div><b>${r.reason}</b><small>${r.date} · 한기동 선생님</small></div><span class="value ${delta>=0?'merit':'demerit'}">${delta>0?'+':''}${delta}</span></div>`;}
