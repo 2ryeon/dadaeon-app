@@ -474,7 +474,7 @@
         body=page==='home'?body.replace('<div class="section-title">',resetButton+'<div class="section-title">'):resetButton+body;
       }
       document.getElementById('appContent').innerHTML=body;if(page==='attendance')document.getElementById('appContent').insertAdjacentHTML('beforeend',teacherWeeklyAttendanceHTML());nav([{id:'home',icon:'⌂',label:'홈'},{id:'students',icon:'👥',label:'학생 관리'},{id:'attendance',icon:'✓',label:'등교 기록'},{id:'community',icon:'💬',label:'커뮤니티'},{id:'requests',icon:'🔔',label:'알림'}]);}
-    const gradeColors=new Map([[1,'#087c71'],[2,'#2862b8'],[3,'#b65012']]);
+    const gradeColors=new Map([[1,'#b65012'],[2,'#087c71'],[3,'#2862b8']]);
     function teacherRoster(){
       return [...students].sort((a,b)=>a.grade-b.grade || Number(a.studentNo[1])-Number(b.studentNo[1]) || a.number-b.number || nameOf(a).localeCompare(nameOf(b),'ko'));
     }
