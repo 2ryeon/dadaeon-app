@@ -261,22 +261,73 @@
     lastSharedRequestIds=new Set(incoming.map(r=>r.id));lastSharedStatuses=new Map(incoming.map(r=>[r.id,r.status]));students=mergeRoster(data.students,data.records||[]);records=data.records||[];attendance=data.attendance||[];offsetRequests=incoming;notifications=data.notifications||[];saveLocal();if(role){render();if(role==='student')showNewStudentNotification();}}
     function addStudentNotification(offsetId,studentId,message){notifications.unshift({offsetId,id:`notice-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,studentId,message,createdAt:new Date().toISOString()});notifications=notifications.slice(0,100);}
     function showNewStudentNotification(){if(!user)return false;const latest=notifications.find(n=>n.studentId===user.id);if(!latest)return false;const key=`dadaeSeenNotification-${user.id}`;if(localStorage.getItem(key)===latest.id)return false;localStorage.setItem(key,latest.id);notificationTone();toast(`🔔 ${latest.message}`);return true;}
-    async function connectSharedAccount(email,password){
+    const sessionKey='dadaeSessionEmail', viewKey='dadaeLastView';
+    function saveView(){
+      if(!role||!user)return;
+      sessionStorage.setItem(viewKey,JSON.stringify({id:user.id,page,room:selectedClass,month:selectedMealMonth}));
+    }
+    function restoreView(account){
+      const pages=role==='teacher'?['home','students','attendance','community','requests']:
+        ['home','id','meals','timetable','community','my','points','schedule','notices','nfc'];
+      let saved;
+      try{saved=JSON.parse(sessionStorage.getItem(viewKey));}catch{return;}
+      if(saved?.id!==account.userId||!pages.includes(saved.page))return;
+      page=saved.page;
+      if(role==='teacher'&&classRooms.includes(saved.room))selectedClass=saved.room;
+      if([10,11,12].includes(saved.month))selectedMealMonth=saved.month;
+    }
+    async function restoreSession(){
+      const remembered=localStorage.getItem('dadaeRememberedEmail');
+      const expected=sessionStorage.getItem(sessionKey)||remembered;
+      if(sharedEnabled){
+        try{
+          const auth=firebase.auth();
+          const identity=await new Promise((resolve,reject)=>{
+            const unsubscribe=auth.onAuthStateChanged(value=>{unsubscribe();resolve(value);},reject);
+          });
+          const account=demoAccounts.find(a=>a.email===identity?.email&&a.email===expected);
+          if(account){
+            await connectSharedData();
+            if(auth.currentUser?.uid===identity.uid){
+              sessionStorage.setItem(sessionKey,account.email);
+              loginWithAccount(account,true);
+              return;
+            }
+          }
+        }catch(error){loginError('로그인을 복원하지 못했습니다. 연결을 확인하고 다시 로그인해 주세요.');}
+      }
+      show('roleScreen');
+      if(remembered)document.querySelector('.login-form input[name="email"]').value=remembered;
+    }
+    if(sharedEnabled)firebase.auth().onAuthStateChanged(identity=>{
+      if(role && identity?.email!==sessionStorage.getItem(sessionKey))clearSession();
+    });
+    async function connectSharedAccount(email,password,remember){
       if(sharedConfigured&&!sharedEnabled)throw new Error('Firebase 설정 또는 SDK를 불러오지 못했습니다.');
       if(!sharedEnabled)throw new Error('Firebase 연결 필요');
-      await firebase.auth().signInWithEmailAndPassword(email,password);
+      const auth=firebase.auth();
+      await auth.setPersistence(remember?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION);
+      await auth.signInWithEmailAndPassword(email,password);
+      await connectSharedData();
+    }
+    async function connectSharedData(){
       if(sharedRef)sharedRef.off();
       sharedRef=firebase.database().ref('demoState');sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;
-      const snapshot=await sharedRef.transaction(current=>current||statePayload(),undefined,false);
-      applySharedState(snapshot.snapshot.val());sharedReady=true;
+      let snapshot=await sharedRef.once('value');
+      if(!snapshot.exists()) snapshot=(await sharedRef.transaction(current=>current||statePayload(),undefined,false)).snapshot;
+      applySharedState(snapshot.val());sharedReady=true;
       sharedRef.on('value',snap=>applySharedState(snap.val()),error=>toast('기기 간 동기화가 끊겼습니다.'));
     }
     function loginError(message){const target=document.getElementById('loginError');target.textContent=message;target.style.display='block';toast(message);}
     function show(id){document.querySelectorAll('.phone > section').forEach(e=>e.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
-    function loginWithAccount(account){role=account.role;user=role==='student'?students.find(s=>s.id===account.userId):teacher;selectedClass=role==='student'?studentClass(user):'34';page='home';show('appScreen');render();subscribeCommunity();if(role==='teacher'){const pendingCount=offsetRequests.filter(r=>['pending','proof-pending'].includes(r.status)).length;if(pendingCount){notificationTone();toast(`🔔 확인할 상쇄활동 알림 ${pendingCount}건이 있습니다.`);return true;}}else return showNewStudentNotification();return false;}
-    window.addEventListener('DOMContentLoaded',()=>{const tips=['TIP · 모바일 학생증을 간편하게 사용하세요.','TIP · 급식과 일정을 한눈에 확인하세요.','TIP · 상벌점을 바로 확인하세요.'];const tip=document.getElementById('splashTip');let index=0;const timer=setInterval(()=>{index=(index+1)%tips.length;tip.classList.remove('changing');void tip.offsetWidth;tip.textContent=tips[index];tip.classList.add('changing');},900);setTimeout(()=>{clearInterval(timer);document.getElementById('splashScreen').classList.add('splash-out');setTimeout(()=>{const savedEmail=localStorage.getItem('dadaeRememberedEmail');const account=demoAccounts.find(a=>a.email===savedEmail);{show('roleScreen');if(account)document.querySelector('.login-form input[name="email"]').value=account.email;}},350);},3900);});
-    async function demoEmailLogin(e){e.preventDefault();unlockNotificationAudio();const f=new FormData(e.target),email=String(f.get('email')||'').trim().toLowerCase(),password=String(f.get('password')||'');document.getElementById('loginError').style.display='none';if(!email||!password){loginError('학교 이메일과 비밀번호를 모두 입력해 주세요.');return;}const account=demoAccounts.find(a=>a.email===email);if(!account){loginError('등록되지 않은 학교 이메일 또는 비밀번호입니다.');return;}const button=e.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='로그인 중…';try{await connectSharedAccount(email,password);if(f.get('remember'))localStorage.setItem('dadaeRememberedEmail',account.email);else localStorage.removeItem('dadaeRememberedEmail');if(!loginWithAccount(account))toast(nameOf(user)+'님, 환영합니다.');}catch(error){loginError('공유 계정에 연결하지 못했습니다. Firebase 계정과 인터넷 연결을 확인해 주세요.');console.error(error);}finally{button.disabled=false;button.textContent='로그인';}}
-    function logout(){shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;if(sharedEnabled)firebase.auth().signOut();user=null;role=null;show('roleScreen');}
+    function loginWithAccount(account,resume=false){role=account.role;user=role==='student'?students.find(s=>s.id===account.userId):teacher;selectedClass=role==='student'?studentClass(user):'34';page='home';if(resume)restoreView(account);show('appScreen');render();subscribeCommunity();if(role==='teacher'){const pendingCount=offsetRequests.filter(r=>['pending','proof-pending'].includes(r.status)).length;if(pendingCount){notificationTone();toast(`🔔 확인할 상쇄활동 알림 ${pendingCount}건이 있습니다.`);return true;}}else return showNewStudentNotification();return false;}
+    window.addEventListener('DOMContentLoaded',()=>{const tips=['TIP · 모바일 학생증을 간편하게 사용하세요.','TIP · 급식과 일정을 한눈에 확인하세요.','TIP · 상벌점을 바로 확인하세요.'];const tip=document.getElementById('splashTip');let index=0;const timer=setInterval(()=>{index=(index+1)%tips.length;tip.classList.remove('changing');void tip.offsetWidth;tip.textContent=tips[index];tip.classList.add('changing');},900);setTimeout(()=>{clearInterval(timer);document.getElementById('splashScreen').classList.add('splash-out');setTimeout(restoreSession,350);},3900);});
+    async function demoEmailLogin(e){e.preventDefault();unlockNotificationAudio();const f=new FormData(e.target),email=String(f.get('email')||'').trim().toLowerCase(),password=String(f.get('password')||'');document.getElementById('loginError').style.display='none';if(!email||!password){loginError('학교 이메일과 비밀번호를 모두 입력해 주세요.');return;}const account=demoAccounts.find(a=>a.email===email);if(!account){loginError('등록되지 않은 학교 이메일 또는 비밀번호입니다.');return;}const button=e.target.querySelector('button[type="submit"]');button.disabled=true;button.textContent='로그인 중…';try{await connectSharedAccount(email,password,!!f.get('remember'));sessionStorage.setItem(sessionKey,email);e.target.reset();if(f.get('remember'))localStorage.setItem('dadaeRememberedEmail',account.email);else localStorage.removeItem('dadaeRememberedEmail');if(!loginWithAccount(account))toast(nameOf(user)+'님, 환영합니다.');}catch(error){loginError('공유 계정에 연결하지 못했습니다. Firebase 계정과 인터넷 연결을 확인해 주세요.');console.error(error);}finally{button.disabled=false;button.textContent='로그인';}}
+    async function logout(){
+      clearSession();
+      if(sharedEnabled)try{await firebase.auth().signOut();}catch{loginError('로그아웃을 완료하지 못했습니다. 연결을 확인해 주세요.');}
+    }
+    function clearSession(){sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(viewKey);shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;user=null;role=null;show('roleScreen');}
     function nav(items){document.getElementById('bottomNav').innerHTML=items.map(x=>`<button class="${page===x.id||(x.id==='id'&&page==='nfc')?'active':''}" onclick="page='${x.id}';render()"><span>${x.icon}</span>${x.label}</button>`).join('');}
     function subscribeCommunity(){
       if(communityRef)communityRef.off();communityRef=null;communityData={};
@@ -299,7 +350,7 @@
     async function sendCommunityMessage(event){event.preventDefault();if(!sharedEnabled||!firebase.auth().currentUser){toast('Firebase에 로그인한 뒤 이용해 주세요.');return;}const id=communityRoom(),text=String(new FormData(event.target).get('message')||'').trim();if(!classRooms.includes(id)||!text||text.length>500)return;try{await firebase.database().ref(`classCommunities/${id}/messages`).push({text,senderEmail:firebase.auth().currentUser.email,senderName:nameOf(user),createdAt:new Date().toISOString()});event.target.reset();}catch(error){console.error(error);toast('메시지를 보내지 못했습니다. 인터넷과 데이터베이스 규칙을 확인해 주세요.');}}
     function openCommunityNotice(){if(role!=='teacher')return;document.getElementById('modal').innerHTML=`<div class="sheet"><div class="sheet-head"><h2>${classLabel(communityRoom())} 수행평가 공지</h2><button class="close" onclick="closeModal()">×</button></div><form class="edit-form" onsubmit="saveCommunityNotice(event)"><label>수행평가 제목<input name="title" maxlength="80" required placeholder="예: 국어 발표 평가"></label><label>과목<input name="subject" maxlength="30" required placeholder="예: 국어"></label><label>날짜<input name="date" type="date" required></label><label>준비물<input name="supplies" maxlength="200" placeholder="예: 필기구, 발표 자료"></label><label>안내 내용<textarea name="detail" rows="4" maxlength="1000" placeholder="추가 안내를 적어 주세요."></textarea></label><button class="primary" type="submit">우리 반에 공지하기</button></form></div>`;document.getElementById('modal').classList.remove('hidden');}
     async function saveCommunityNotice(event){event.preventDefault();if(role!=='teacher'||!sharedEnabled||!firebase.auth().currentUser)return;const form=new FormData(event.target),id=communityRoom(),title=String(form.get('title')||'').trim(),subject=String(form.get('subject')||'').trim(),date=String(form.get('date')||'');if(!classRooms.includes(id)||!title||!subject||!date)return;try{await firebase.database().ref(`classCommunities/${id}/notices`).push({title,subject,date,supplies:String(form.get('supplies')||'').trim(),detail:String(form.get('detail')||'').trim(),createdAt:new Date().toISOString(),senderEmail:firebase.auth().currentUser.email});closeModal();toast('수행평가 공지를 등록했습니다.');}catch(error){console.error(error);toast('공지를 등록하지 못했습니다. 인터넷과 데이터베이스 규칙을 확인해 주세요.');}}
-    function render(){if(role==='student'){renderStudent();renderStudentNotifications();renderStudentAttendanceAlert();}else renderTeacher();}
+    function render(){saveView();if(role==='student'){renderStudent();renderStudentNotifications();renderStudentAttendanceAlert();}else renderTeacher();}
     function renderStudentAttendanceAlert(){if(page!=='home'||!user)return;const check=attendance.find(a=>a.studentId===user.id&&a.date===todayKey()&&a.checkedAt);if(!check?.late)return;document.querySelector('#appContent .topbar')?.insertAdjacentHTML('afterend',`<div class="record late-status" style="margin:0 0 16px;font-weight:800">⚠ 지각 · ${escapeHTML(check.time)} 등교 · 벌점 1점</div>`);}
     function renderStudentNotifications(){if(!user||!['home','my'].includes(page))return;const mine=notifications.filter(n=>n.studentId===user.id).slice(0,3);if(!mine.length)return;const html=`<section class="card" style="margin:0 0 16px;background:#fff9e8;border-color:#efcf78" aria-label="선생님 알림"><b>🔔 선생님 알림</b>${mine.map(n=>`<p style="font-size:12px;margin:8px 0 0;color:var(--ink)">${escapeHTML(n.message)}<small style="display:block;color:var(--muted)">${escapeHTML(new Date(n.createdAt).toLocaleString('ko-KR'))}</small></p>`).join('')}</section>`;const content=document.getElementById('appContent'),topbar=content.querySelector('.topbar');if(topbar)topbar.insertAdjacentHTML('afterend',html);else content.insertAdjacentHTML('afterbegin',html);}
     function renderStudent(){const s=students.find(x=>x.id===user.id);user=s; const currentDate=todayKey(),today=attendance.find(a=>a.studentId===s.id&&a.date===currentDate&&a.checkedAt),meals=menuForToday()||[]; let body='';
