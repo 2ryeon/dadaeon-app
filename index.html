@@ -198,6 +198,42 @@
       {date:'12.25',title:'성탄절'},
       {date:'12.28',title:'겨울방학식'}
     ];
+
+    function upcomingSchedules(today=todayKey()){
+      return schedules.flatMap(event=>{
+        const [first,last=first]=event.date.split(' ~ ');
+        const start='2026-'+first.replace('.','-'), end='2026-'+last.replace('.','-');
+        if(end<today)return [];
+        const days=(Date.parse(start)-Date.parse(today))/86400000;
+        return [{...event,start,dday:days<0?'진행 중':days===0?'D-Day':'D-'+days}];
+      }).sort((a,b)=>a.start.localeCompare(b.start));
+    }
+    function scheduleHTML(today,home=false){
+      const events=upcomingSchedules(today);
+      if(!events.length)return '<div class="empty">예정된 학사 일정이 없습니다.</div>';
+      return (home?events.slice(0,1):events).map(event=>
+        `<div class="list-item"><div class="list-icon">🗓️</div><div><b>${event.title}</b><small class="dday">${event.dday} · 2026.${event.date}</small></div></div>`
+      ).join('');
+    }
+    let scheduleDay=todayKey();
+    function refreshSchedule(){
+      const today=todayKey();
+      if(today!==scheduleDay){
+        scheduleDay=today;
+        if(role==='student' && ['home','schedule'].includes(page))render();
+      }
+    }
+    window.addEventListener('pageshow',refreshSchedule);
+    window.addEventListener('focus',refreshSchedule);
+    window.addEventListener('DOMContentLoaded',()=>{
+      document.addEventListener('visibilitychange',refreshSchedule);
+      function scheduleMidnight(){
+        refreshSchedule();
+        const midnight=Date.parse(todayKey()+'T00:00:00+09:00')+86400000;
+        setTimeout(scheduleMidnight,Math.max(1000,midnight-Date.now()+100));
+      }
+      scheduleMidnight();
+    });
     let role = null, user = null, page='home';
     const classRooms=['11','13','16','23','27','28','31','34','35','37'];
     const classLabel=id=>`${id[0]}학년 ${id[1]}반`;
@@ -264,12 +300,12 @@
     function renderStudentAttendanceAlert(){if(page!=='home'||!user)return;const check=attendance.find(a=>a.studentId===user.id&&a.date===todayKey()&&a.checkedAt);if(!check?.late)return;document.querySelector('#appContent .topbar')?.insertAdjacentHTML('afterend',`<div class="record late-status" style="margin:0 0 16px;font-weight:800">⚠ 지각 · ${escapeHTML(check.time)} 등교 · 벌점 1점</div>`);}
     function renderStudentNotifications(){if(!user||!['home','my'].includes(page))return;const mine=notifications.filter(n=>n.studentId===user.id).slice(0,3);if(!mine.length)return;const html=`<section class="card" style="margin:0 0 16px;background:#fff9e8;border-color:#efcf78" aria-label="선생님 알림"><b>🔔 선생님 알림</b>${mine.map(n=>`<p style="font-size:12px;margin:8px 0 0;color:var(--ink)">${escapeHTML(n.message)}<small style="display:block;color:var(--muted)">${escapeHTML(new Date(n.createdAt).toLocaleString('ko-KR'))}</small></p>`).join('')}</section>`;const content=document.getElementById('appContent'),topbar=content.querySelector('.topbar');if(topbar)topbar.insertAdjacentHTML('afterend',html);else content.insertAdjacentHTML('afterbegin',html);}
     function renderStudent(){const s=students.find(x=>x.id===user.id);user=s; const currentDate=todayKey(),today=attendance.find(a=>a.studentId===s.id&&a.date===currentDate&&a.checkedAt),meals=menuForToday()||[]; let body='';
-      if(page==='home') body=`<div class="topbar"><div><h2>${nameOf(s)} 학생</h2><p class="welcome">다대고등학교 · 학번 ${s.studentNo}</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="id-card" onclick="page='id';render()"><div class="id-head">DADAE HIGH SCHOOL · MOBILE ID</div><div class="id-name">${nameOf(s)}</div><div class="id-info">${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</div><div class="chip"></div><div class="tap">⌁</div></div><div class="section-title"><h2>나의 상벌점</h2><button onclick="page='points';render()">자세히 보기</button></div><div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="section-title"><h2>학교 생활</h2></div><div class="quick"><button onclick="page='meals';render()"><i>🍱</i>급식</button><button onclick="page='timetable';render()"><i>🕐</i>시간표</button><button onclick="page='schedule';render()"><i>🗓️</i>일정</button><button onclick="page='id';render()"><i>⌁</i>등교</button></div><div class="section-title"><h2>오늘의 안내</h2></div><div class="card"><div class="list-item"><div class="list-icon">🍱</div><div><b>${meals.length?`${meals[1]||meals[0]} 외 ${Math.max(0,meals.length-1)}가지`:'오늘의 급식 정보가 없습니다.'}</b><small>${meals.length?mealInfo.allergens:'등록된 급식표를 확인해 주세요.'}</small></div></div><div class="list-item"><div class="list-icon">⏰</div><div><b>다음 수업 · 3교시 영어</b><small>10:20까지 교실로 이동하세요.</small></div></div><div class="list-item"><div class="list-icon">🗓️</div><div><b>${schedules[0].title}</b><small class="dday">D-28 · ${schedules[0].date}</small></div></div></div>`;
+      if(page==='home') body=`<div class="topbar"><div><h2>${nameOf(s)} 학생</h2><p class="welcome">다대고등학교 · 학번 ${s.studentNo}</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="id-card" onclick="page='id';render()"><div class="id-head">DADAE HIGH SCHOOL · MOBILE ID</div><div class="id-name">${nameOf(s)}</div><div class="id-info">${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</div><div class="chip"></div><div class="tap">⌁</div></div><div class="section-title"><h2>나의 상벌점</h2><button onclick="page='points';render()">자세히 보기</button></div><div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="section-title"><h2>학교 생활</h2></div><div class="quick"><button onclick="page='meals';render()"><i>🍱</i>급식</button><button onclick="page='timetable';render()"><i>🕐</i>시간표</button><button onclick="page='schedule';render()"><i>🗓️</i>일정</button><button onclick="page='id';render()"><i>⌁</i>등교</button></div><div class="section-title"><h2>오늘의 안내</h2></div><div class="card"><div class="list-item"><div class="list-icon">🍱</div><div><b>${meals.length?`${meals[1]||meals[0]} 외 ${Math.max(0,meals.length-1)}가지`:'오늘의 급식 정보가 없습니다.'}</b><small>${meals.length?mealInfo.allergens:'등록된 급식표를 확인해 주세요.'}</small></div></div><div class="list-item"><div class="list-icon">⏰</div><div><b>다음 수업 · 3교시 영어</b><small>10:20까지 교실로 이동하세요.</small></div></div>${scheduleHTML(currentDate,true)}</div>`;
       else if(page==='id') body=`<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">학생증</h1><p class="sub">나의 모바일 학생증을 확인하세요.</p><div class="physical-wrap">${studentCard(s)}</div><p class="id-caption">다대고등학교 모바일 학생증 · 본인 확인용</p><button class="primary" onclick="page='nfc';render()">등교 체크 시연하기</button>`;
       else if(page==='nfc') body=`<button class="back" onclick="page='id';render()">← 학생증</button><h1 class="page-title">등교 체크 시연</h1><p class="sub">실제 NFC 리더기 연결 없이 버튼으로 시연합니다. 한국 시간 ${arrivalLimit(s)}까지 정상 등교입니다.</p><div class="id-card"><div class="id-head">DADAE HIGH SCHOOL · MOBILE ID</div><div class="id-name">${nameOf(s)}</div><div class="id-info">${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</div><div class="chip"></div><div class="tap">⌁</div></div><div id="tagZone" class="card nfc-zone" style="margin-top:18px"><div class="nfc-orb">⌁</div><h2>${today?'오늘 등교 체크 완료':'등교체크를 아직 하지 않았습니다'}</h2><p>${today?'등교 체크 시각: '+today.time:'버튼을 누르면 현재 한국 시간으로 등교 체크를 기록합니다.'}</p>${today?`<div class="record ${today.late?'late-status':''}">${today.late?'⚠ 지각 · 벌점 1점':'✓ 정상 등교'} · ${todayLabel()}</div>`:`<button class="primary" onclick="nfcTag('${s.id}')">등교 체크 기록하기</button>`}</div>${weeklyAttendanceHTML(s.id)}`;
       else if(page==='meals') body=`<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">급식</h1><p class="sub">오늘 및 월간 중식 식단</p><div class="card today-meal"><h2>오늘의 급식</h2><p class="sub" style="margin:4px 0 8px">${todayLabel()}</p>${meals.length?meals.map((m,i)=>`<div class="list-item"><div class="list-icon">${['🍚','🥣','🥬','🍗'][i]||'🍽️'}</div><b>${m}</b></div>`).join(''):'<div class="empty">오늘은 등록된 급식 정보가 없습니다.</div>'}</div><div class="section-title"><h2>${mealMonthLabel(selectedMealMonth)} 급식표</h2></div><div class="meal-month-switch" aria-label="급식표 월 선택"><button class="${selectedMealMonth===10?'active':''}" onclick="setMealMonth(10)">10월</button><button class="${selectedMealMonth===11?'active':''}" onclick="setMealMonth(11)">11월</button><button class="${selectedMealMonth===12?'active':''}" onclick="setMealMonth(12)">12월</button></div>${selectedMealMonth===12?decemberNote:''}<div class="meal-calendar">${mealMonth(selectedMealMonth)}</div>`;
       else if(page==='timetable') {const next=nextClass(s);body=listPage('개인 시간표',next?`다음 수업 · ${next.period}교시 ${next.subject}`:'오늘 예정된 수업이 없습니다.',timetableView(s));}
-      else if(page==='schedule') body=listPage('학사 일정','10월 주요 일정',schedules.map(x=>`<div class="list-item"><div class="list-icon">🗓️</div><div><b>${x.title}</b><small>2026.${x.date}</small></div></div>`).join(''));
+      else if(page==='schedule') body=listPage('학사 일정','오늘부터 남은 일정',scheduleHTML(currentDate));
       else if(page==='notices') body=listPage('학교 통신문','새로운 통신문 ${notices.length}건',notices.map(x=>`<div class="list-item"><div class="list-icon">📬</div><div><b>${x.title}</b><small>${x.date}</small></div></div>`).join(''));
       else if(page==='points') { const r=records.filter(r=>r.studentId===s.id); body=listPage('나의 상벌점','학생 계정에서는 조회만 가능합니다.',`<div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="history"><h3>변동 내역</h3>${r.length?r.map(r=>recordHTML(r)).join(''):'<div class="empty">등록된 변동 내역이 없습니다.</div>'}</div>`); }
       else if(page==='my') { const mine=offsetRequests.filter(r=>r.studentId===s.id); body=`<div class="topbar"><div><h2>MY</h2><p class="welcome">${nameOf(s)} 학생의 학교생활 관리</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="section-title"><h2>나의 상벌점</h2><button onclick="page='points';render()">상세 보기</button></div><div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="section-title"><h2>벌점 상쇄활동</h2></div><div class="card"><b>상쇄활동 신청</b><p style="font-size:13px">봉사·캠페인 활동으로 벌점 상쇄를 신청할 수 있습니다. 생활안전부 승인 후 반영됩니다.</p><button class="primary" onclick="openOffsetRequest('${s.id}')">상쇄활동 신청하기</button>${s.demerit===0?'<p style="font-size:11px;margin:10px 0 0">현재 벌점이 0점입니다. 활동 신청은 가능하지만 승인 시 차감할 벌점은 없습니다.</p>':''}</div><div class="history"><h3>신청 내역</h3>${mine.length?mine.map(requestHTML).join(''):'<div class="empty">상쇄활동 신청 내역이 없습니다.</div>'}</div>`; }
