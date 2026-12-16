@@ -349,7 +349,7 @@
         <div id="sentLetters">${(demoLetters[i]||[]).map(x=>`<div class="community-message mine"><small>보냄 · ${x.time}</small><p>${escapeHTML(x.text)}</p></div>`).join('')}</div>
         <form class="edit-form" onsubmit="sendLetter(event,${i})"><label>개인 메시지<textarea name="letter" rows="3" maxlength="500" required placeholder="선생님께 전할 내용을 입력하세요"></textarea></label><button class="primary">보내기</button></form>`:
         faculty.map(([name,subject],j)=>`<button class="faculty" onclick="letterSheet(${j})"><b>${name} 선생님</b><span>${subject}　›</span></button>`).join('');
-      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>${person?person[0]+' 선생님':'선생님께 연락하기'}</h2><button class="close" aria-label="닫기" onclick="closeModal()">×</button></div><p style="font-size:13px;color:var(--muted)">시연용 · 가상 선생님에게 실제 전송되지 않아요. 새로고침하거나 로그아웃하면 내용이 사라져요.</p>${body}</div>`;
+      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>${person?person[0]+' 선생님':'선생님께 연락하기'}</h2><button class="close" aria-label="닫기" onclick="closeModal()">×</button></div>${body}</div>`;
       modal.classList.remove('hidden');
       if(person)modal.firstElementChild.scrollTop=modal.firstElementChild.scrollHeight;
     }
