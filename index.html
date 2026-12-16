@@ -530,7 +530,7 @@
     function tone(){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.setValueAtTime(880,c.currentTime);g.gain.setValueAtTime(.07,c.currentTime);o.start();o.frequency.exponentialRampToValueAtTime(1320,c.currentTime+.16);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.28);o.stop(c.currentTime+.3);}catch(e){}}
     let notificationAudioContext=null;
     function unlockNotificationAudio(){try{notificationAudioContext ||= new (window.AudioContext||window.webkitAudioContext)();notificationAudioContext.resume();}catch(e){}}
-    function notificationTone(){try{unlockNotificationAudio();const c=notificationAudioContext,g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(.1,c.currentTime);[659,784,988].forEach((frequency,index)=>{const o=c.createOscillator(),start=c.currentTime+index*.16;o.connect(g);o.frequency.value=frequency;o.start(start);o.stop(start+.13);});g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.62);}catch(e){}}
+    function notificationTone(){try{unlockNotificationAudio();const c=notificationAudioContext,g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(role==='teacher' ? 0.3 : 0.1,c.currentTime);[659,784,988].forEach((frequency,index)=>{const o=c.createOscillator(),start=c.currentTime+index*.16;o.connect(g);o.frequency.value=frequency;o.start(start);o.stop(start+.13);});g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.62);}catch(e){}}
     function canResetDemo(){
       return role==='teacher' && user?.id==='t1' && sharedReady && sharedRef &&
         window.firebase?.auth().currentUser?.email==='hangidong.te@dadae.hs.kr';
