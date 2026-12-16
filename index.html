@@ -38,6 +38,11 @@
     .late-status{background:#fff0f1!important;border:1px solid #f3b8bf!important;color:var(--red)!important}
     .bottom-nav button{flex:1;min-width:0;white-space:nowrap}
     .community-room-switch{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.community-room-switch button{padding:9px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--ink);font-size:12px}.community-room-switch button.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .faculty{display:flex;justify-content:space-between;background:white;border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;margin:8px 0;color:var(--ink);font-size:15px}
+    .faculty span{color:var(--green)}
+    .unread:not(:empty){display:inline-block;border-radius:14px;background:#bc343b;color:white;font: bold 11px/18px sans-serif;min-width:18px;text-align:center;margin-left:3px}
+    #chatBadge{position:absolute;top:2px;right:10%}
+    [data-sent]{color:#367665;font-size:12px;margin-right:10px}
     .chat-action{background:transparent;color:var(--muted);font-size:13px;padding:8px 10px;margin-top:4px;border:1px solid var(--line);border-radius:10px}
     .community-message{margin:10px 0;padding:12px;border-radius:13px;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere}.community-message.mine{background:var(--soft-green);border-color:#bce5d1}.community-message small{display:block;color:var(--muted);margin-bottom:5px}.community-message p{margin:0;color:var(--ink);font-size:13px;white-space:pre-wrap}
     .id-code{display:flex;align-items:center;gap:10px;margin-top:10px}.qr{width:32px;height:32px;background:repeating-conic-gradient(#14251f 0 25%,#fff 0 50%) 50%/10px 10px;border:2px solid #14251f}.barcode{flex:1;height:28px;background:repeating-linear-gradient(90deg,#14251f 0 2px,transparent 2px 4px,#14251f 4px 5px,transparent 5px 8px)}.nutrition{margin:10px 0 0;padding:10px;border-radius:12px;background:#edf8f2;color:#35675a;font-size:12px;line-height:1.6}.dday{color:var(--forest);font-weight:800}.timetable{display:grid;grid-template-columns:48px repeat(5,1fr);gap:4px;font-size:10px;text-align:center}.timetable div{min-height:42px;padding:6px 2px;border-radius:8px;background:#fff;border:1px solid var(--line);display:grid;place-items:center}.timetable .head{min-height:auto;color:var(--forest);font-weight:800;background:var(--soft-green)}.timetable .next{border:2px solid var(--green);background:#f1fbf6;font-weight:800}.notification-alert{animation:alert-pulse 1s ease-in-out 3;background:#fff9e8!important;border:2px solid #efb72f!important;box-shadow:0 0 0 5px #efb72f20}.notification-alert b{color:#805600}.proof-guide{padding:13px;border-radius:13px;background:#fff5da;border:1px solid #efd08a;color:#664a08;font-size:12px;line-height:1.6}.proof-photo{width:100%;max-height:260px;object-fit:cover;border-radius:13px;margin-top:10px;border:1px solid var(--line)}.char-count{text-align:right;color:var(--muted);font-size:11px}@keyframes alert-pulse{50%{transform:scale(1.02);box-shadow:0 0 0 10px #efb72f28}}
@@ -333,9 +338,73 @@
       clearSession();
       if(sharedEnabled)try{await firebase.auth().signOut();}catch{loginError('로그아웃을 완료하지 못했습니다. 연결을 확인해 주세요.');}
     }
-    function clearSession(){sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(viewKey);shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(reportRef)reportRef.off();reportRef=null;reports={};if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;user=null;role=null;show('roleScreen');}
-    function nav(items){document.getElementById('bottomNav').innerHTML=items.map(x=>`<button class="${page===x.id||(x.id==='id'&&page==='nfc')?'active':''}" onclick="page='${x.id}';render()"><span>${x.icon}</span>${x.label}</button>`).join('');}
-    function subscribeCommunity(){
+    function clearSession(){demoLetters={};seenObserver.disconnect();sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(viewKey);shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(reportRef)reportRef.off();reportRef=null;reports={};if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;user=null;role=null;show('roleScreen');}
+    let inboxReady=false, demoLetters={}, letterOpen=false;
+    const faculty=[['김다은','국어'],['이현우','수학'],['박유진','영어'],['최지훈','과학'],['정수빈','사회'],['오민재','체육'],['강하늘','진로 상담']];
+    function letterSheet(i){
+      if(role!=='student')return;
+      letterOpen=true;
+      const modal=document.getElementById('modal'),person=faculty[i];
+      const body=person?`<button class="chat-action" onclick="letterSheet()">‹ 선생님 목록</button>
+        <div id="sentLetters">${(demoLetters[i]||[]).map(x=>`<div class="community-message mine"><small>보냄 · ${x.time}</small><p>${escapeHTML(x.text)}</p></div>`).join('')}</div>
+        <form class="edit-form" onsubmit="sendLetter(event,${i})"><label>개인 메시지<textarea name="letter" rows="3" maxlength="500" required placeholder="선생님께 전할 내용을 입력하세요"></textarea></label><button class="primary">보내기</button></form>`:
+        faculty.map(([name,subject],j)=>`<button class="faculty" onclick="letterSheet(${j})"><b>${name} 선생님</b><span>${subject}　›</span></button>`).join('');
+      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>${person?person[0]+' 선생님':'선생님께 연락하기'}</h2><button class="close" aria-label="닫기" onclick="closeModal()">×</button></div><p style="font-size:13px;color:var(--muted)">시연용 · 가상 선생님에게 실제 전송되지 않아요. 새로고침하거나 로그아웃하면 내용이 사라져요.</p>${body}</div>`;
+      modal.classList.remove('hidden');
+      if(person)modal.firstElementChild.scrollTop=modal.firstElementChild.scrollHeight;
+    }
+    function sendLetter(e,i){
+      e.preventDefault();
+      const text=e.target.elements.letter.value.trim();
+      if(!text||role!=='student'||!faculty[i])return;
+      (demoLetters[i]??=[]).push({text,time:new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})});
+      letterSheet(i);
+    }
+    function unread(room){
+      const a=sharedEnabled&&firebase.auth().currentUser,d=communityData[room];
+      return a?Object.entries(d?.messages||{}).filter(([k,m])=>m.senderEmail!==a.email&&!d.reads?.[k]?.[a.uid]).length:0;
+    }
+    function chatBadge(){
+      const n=classRooms.reduce((v,r)=>v+unread(r),0);
+      const badge=document.getElementById('chatBadge');
+      if(badge)badge.textContent=n?String(n):'';
+      document.querySelectorAll('[data-room-count]').forEach(el=>el.textContent=unread(el.dataset.roomCount)||'');
+    }
+    function receiveChat(next){
+      const account=firebase.auth().currentUser;
+      if(!account||!user)return;
+      const incoming=classRooms.find(room=>Object.entries(next[room]?.messages||{}).some(([k,m])=>!communityData[room]?.messages?.[k]&&m.senderEmail!==account.email));
+      const room=communityRoom(),before=communityData[room],after=next[room];
+      communityData=next;
+      if(inboxReady&&incoming)toast(classLabel(incoming)+' · 새 메시지가 도착했어요');
+      inboxReady=true;
+      if(page==='community'&&(JSON.stringify([before?.messages,before?.notices])!==JSON.stringify([after?.messages,after?.notices])))refreshChat();
+      chatBadge();
+      document.querySelectorAll('[data-sent]').forEach(el=>el.textContent=receipt(after,el.dataset.sent));
+    }
+    function receipt(d,k){
+      const n=Object.keys(d?.reads?.[k]||{}).length;
+      return n?'읽음 '+n+'명':'안 읽음';
+    }
+    const seenObserver=new IntersectionObserver(entries=>{
+      if(page!=='community'||document.hidden||!document.getElementById('modal').classList.contains('hidden')||!sharedEnabled)return;
+      const a=firebase.auth().currentUser;
+      if(!a||!user)return;
+      const room=communityRoom(),d=communityData[room],updates={};
+      for(const entry of entries){
+        const k=entry.target.dataset.incoming;
+        if(entry.target.isConnected&&entry.isIntersecting&&entry.intersectionRatio>0&&d?.messages?.[k]&&!d.reads?.[k]?.[a.uid])
+          updates['reads/'+k+'/'+a.uid]=true;
+      }
+      if(Object.keys(updates).length)firebase.database().ref('classCommunities/'+room).update(updates).catch(()=>toast('읽음 표시를 저장하지 못했어요.'));
+    });
+    function observeChat(){
+      seenObserver.disconnect();
+      if(page==='community'&&user)document.querySelectorAll('[data-incoming]').forEach(el=>seenObserver.observe(el));
+    }
+    document.addEventListener('visibilitychange',observeChat);
+    function nav(items){document.getElementById('bottomNav').innerHTML=items.map(x=>`<button style="position:relative" class="${page===x.id||(x.id==='id'&&page==='nfc')?'active':''}" onclick="page='${x.id}';render()"><span>${x.icon}</span>${x.label}${x.id==='community'?'<i class="unread" id="chatBadge"></i>':''}</button>`).join('');chatBadge();observeChat();}
+    function subscribeCommunity(){inboxReady=false;
       if(reportRef)reportRef.off();reportRef=null;reports={};if(communityRef)communityRef.off();communityRef=null;communityData={};
       if(!sharedEnabled||!role||!user)return;
       if(role==='teacher'){
@@ -344,7 +413,7 @@
       }
       const ownRoom=role==='student'?studentClass(user):null;
       communityRef=firebase.database().ref(ownRoom?`classCommunities/${ownRoom}`:'classCommunities');
-      communityRef.on('value',snap=>{communityData=ownRoom?{[ownRoom]:snap.val()||{}}:snap.val()||{};refreshChat();},error=>{console.error(error);toast('반 커뮤니티를 불러오지 못했습니다. 데이터베이스 규칙을 확인해 주세요.');});
+      communityRef.on('value',snap=>{receiveChat(ownRoom?{[ownRoom]:snap.val()||{}}:snap.val()||{});},error=>{console.error(error);toast('반 커뮤니티를 불러오지 못했습니다. 데이터베이스 규칙을 확인해 주세요.');});
     }
     function communityRoom(){return role==='student'?studentClass(user):selectedClass;}
     function selectCommunityRoom(id){if(role!=='teacher'||!classRooms.includes(id))return;selectedClass=id;render();}
@@ -377,6 +446,7 @@
         }else if(action==='delete'&&msg&&(teacherMode||msg.senderEmail===account.email)){
           if(!confirm('모두의 채팅방에서 이 메시지를 삭제할까요? 삭제 후에는 복구할 수 없습니다.'))return;
           const updates={[`classCommunities/${room}/messages/${key}`]:null};
+          updates[`classCommunities/${room}/reads/${key}`]=null;
           if(teacherMode&&reports[room]?.[key])updates[path]=null;
           await db.ref().update(updates);
           toast('메시지를 삭제했습니다.');
@@ -386,7 +456,7 @@
     function communityHTML(){
       const id=communityRoom();if(!classRooms.includes(id))return '<div class="empty">반 정보를 확인할 수 없습니다.</div>';
       const data=communityData[id]||{},notices=Object.entries(data.notices||{}).sort((a,b)=>String(b[1].createdAt).localeCompare(String(a[1].createdAt))),messages=Object.entries(data.messages||{}).sort((a,b)=>String(a[1].createdAt).localeCompare(String(b[1].createdAt)));
-      const roomButtons=role==='teacher'?`<div class="community-room-switch">${classRooms.map(room=>`<button class="${room===id?'active':''}" onclick="selectCommunityRoom('${room}')">${classLabel(room)}</button>`).join('')}</div>`:'';
+      const roomButtons=role==='teacher'?`<div class="community-room-switch">${classRooms.map(room=>`<button class="${room===id?'active':''}" onclick="selectCommunityRoom('${room}')">${classLabel(room)}<i class="unread" data-room-count="${room}"></i></button>`).join('')}</div>`:'';
       const noticeForm=role==='teacher'?`<button class="secondary" onclick="openCommunityNotice()">+ 수행평가·준비물 공지</button>`:'';
       const noticeCards=notices.length?notices.map(([,notice])=>`<div class="card" style="margin-top:10px"><b>📌 ${escapeHTML(notice.title)}</b><small style="display:block;margin-top:6px">${escapeHTML(notice.date)} · ${escapeHTML(notice.subject)}</small><p style="font-size:13px;margin:8px 0">준비물: ${escapeHTML(notice.supplies||'없음')}</p>${notice.detail?`<p style="font-size:12px;white-space:pre-wrap;margin:0">${escapeHTML(notice.detail)}</p>`:''}</div>`).join(''):'<div class="empty">등록된 수행평가 공지가 없습니다.</div>';
       const review=role==='teacher'?classRooms.flatMap(room=>Object.keys(reports[room]||{}).filter(key=>chatKey.test(key)).map(key=>{
@@ -396,9 +466,9 @@
       const chat=messages.length?messages.map(([key,message])=>{
         const mine=sharedEnabled&&message.senderEmail===firebase.auth().currentUser?.email;
         const action=mine||role==='teacher'?chatButton('delete',id,key,'삭제'):chatButton('report',id,key,'신고');
-        return `<div class="community-message ${mine?'mine':''}"><small>${escapeHTML(message.senderName)} · ${escapeHTML(new Date(message.createdAt).toLocaleString('ko-KR'))}</small><p>${escapeHTML(message.text)}</p>${action}</div>`;
+        return `<div ${!mine&&chatKey.test(key)?`data-incoming="${key}"`:''} class="community-message ${mine?'mine':''}"><small>${escapeHTML(message.senderName)} · ${escapeHTML(new Date(message.createdAt).toLocaleString('ko-KR'))}</small><p>${escapeHTML(message.text)}</p>${mine&&chatKey.test(key)?`<span data-sent="${key}">${receipt(data,key)}</span>`:''}${action}</div>`;
       }).join(''):'<div class="empty">첫 메시지를 남겨 보세요.</div>';
-      return `<div class="topbar"><div><h2>우리 반 커뮤니티</h2><p class="welcome">${classLabel(id)} · 수행평가 일정과 준비물</p></div><button class="logout" onclick="logout()">로그아웃</button></div>${review?`<h3>접수된 신고 · 전체 반</h3>${review}`: ""}${roomButtons}<div class="section-title"><h2>수행평가 공지</h2></div>${noticeForm}${noticeCards}<div class="section-title"><h2>반 채팅</h2></div>${chat}<form class="edit-form" onsubmit="sendCommunityMessage(event)"><label>메시지<textarea name="message" maxlength="500" rows="2" required placeholder="우리 반에 전할 내용을 입력하세요."></textarea></label><button class="primary" type="submit">메시지 보내기</button></form>${!sharedEnabled?'<p class="record">기기 간 공유를 사용하려면 Firebase 연결이 필요합니다.</p>':''}`;
+      return `<div class="topbar"><div><h2>우리 반 커뮤니티</h2><p class="welcome">${classLabel(id)} · 수행평가 일정과 준비물</p></div><button class="logout" onclick="logout()">로그아웃</button></div>${review?`<h3>접수된 신고 · 전체 반</h3>${review}`: ""}${roomButtons}${role==='student'?'<button class="faculty" onclick="letterSheet()"><b>선생님께 연락하기</b><span>1:1 메시지　›</span></button>':''}<div class="section-title"><h2>수행평가 공지</h2></div>${noticeForm}${noticeCards}<div class="section-title"><h2>반 채팅</h2></div>${chat}<form class="edit-form" onsubmit="sendCommunityMessage(event)"><label>메시지<textarea name="message" maxlength="500" rows="2" required placeholder="우리 반에 전할 내용을 입력하세요."></textarea></label><button class="primary" type="submit">메시지 보내기</button></form>${!sharedEnabled?'<p class="record">기기 간 공유를 사용하려면 Firebase 연결이 필요합니다.</p>':''}`;
     }
     async function sendCommunityMessage(event){event.preventDefault();if(!sharedEnabled||!firebase.auth().currentUser){toast('Firebase에 로그인한 뒤 이용해 주세요.');return;}const id=communityRoom(),text=String(new FormData(event.target).get('message')||'').trim();if(!classRooms.includes(id)||!text||text.length>500)return;try{await firebase.database().ref(`classCommunities/${id}/messages`).push({text,senderEmail:firebase.auth().currentUser.email,senderName:nameOf(user),createdAt:new Date().toISOString()});const input=document.querySelector('textarea[name="message"]');if(input&&communityRoom()===id&&input.value.trim()===text)input.value='';}catch(error){console.error(error);toast('메시지를 보내지 못했습니다. 인터넷과 데이터베이스 규칙을 확인해 주세요.');}}
     function openCommunityNotice(){if(role!=='teacher')return;document.getElementById('modal').innerHTML=`<div class="sheet"><div class="sheet-head"><h2>${classLabel(communityRoom())} 수행평가 공지</h2><button class="close" onclick="closeModal()">×</button></div><form class="edit-form" onsubmit="saveCommunityNotice(event)"><label>수행평가 제목<input name="title" maxlength="80" required placeholder="예: 국어 발표 평가"></label><label>과목<input name="subject" maxlength="30" required placeholder="예: 국어"></label><label>날짜<input name="date" type="date" required></label><label>준비물<input name="supplies" maxlength="200" placeholder="예: 필기구, 발표 자료"></label><label>안내 내용<textarea name="detail" rows="4" maxlength="1000" placeholder="추가 안내를 적어 주세요."></textarea></label><button class="primary" type="submit">우리 반에 공지하기</button></form></div>`;document.getElementById('modal').classList.remove('hidden');}
@@ -548,7 +618,7 @@
     }
     function filterStudents(q){document.getElementById('studentRows').innerHTML=teacherRoster().filter(s=>nameOf(s).includes(q)).map(teacherRow).join('')||'<div class="empty">검색 결과가 없습니다.</div>';}
     function openStudent(id){const s=students.find(x=>x.id===id);document.getElementById('modal').innerHTML=`<div class="sheet"><div class="sheet-head"><div><h2>${nameOf(s)} 학생 관리</h2><small>${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</small></div><button class="close" onclick="closeModal()">×</button></div><div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="section-title"><h2>상벌점 등록·차감</h2></div><form class="edit-form" onsubmit="savePoint(event,'${s.id}')"><label>처리<select name="operation"><option value="merit-add">상점 부여</option><option value="demerit-add">벌점 부여</option><option value="merit-sub">상점 차감</option><option value="demerit-sub">벌점 차감</option></select></label><label>점수<input name="score" type="number" min="1" max="20" value="1" required></label><label>사유<input name="reason" placeholder="예: 교내 봉사활동 참여" required></label><button class="primary" type="submit">기록 저장</button></form><div class="section-title"><h2>학생 기본 정보</h2></div><form class="edit-form" onsubmit="saveStudentInfo(event,'${s.id}')"><label>이름<input name="name" value="${nameOf(s)}" required></label><label>학년 / 번호<div style="display:flex;gap:8px"><input name="grade" type="number" min="1" max="3" value="${s.grade}" required><input name="number" type="number" min="1" max="40" value="${s.number}" required></div></label><button class="secondary" type="submit">학생 기본 정보 저장</button></form><div class="history"><h3>변동 내역</h3>${records.filter(r=>r.studentId===id).length?records.filter(r=>r.studentId===id).map(recordHTML).join(''):'<div class="empty">등록된 변동 내역이 없습니다.</div>'}</div></div>`;document.getElementById('modal').classList.remove('hidden');}
-    function closeModal(){stopProofCamera();document.getElementById('modal').classList.add('hidden');}
+    function closeModal(){if(letterOpen){letterOpen=false;document.getElementById("modal").innerHTML="";}queueMicrotask(observeChat);stopProofCamera();document.getElementById('modal').classList.add('hidden');}
     function savePoint(e,id){e.preventDefault();const f=new FormData(e.target),[type,direction]=f.get('operation').split('-'),score=Number(f.get('score')),reason=f.get('reason');const s=students.find(x=>x.id===id),delta=direction==='add'?score:-score;if(s[type]+delta<0){toast('현재 점수보다 많이 차감할 수 없습니다.');return;}s[type]+=delta;records.unshift({studentId:id,type,score,delta,reason,date:todayLabel()});persist();closeModal();render();toast(`${nameOf(s)} 학생 ${type==='merit'?'상점':'벌점'} ${Math.abs(delta)}점 ${delta>0?'부여':'차감'} 완료`);}
     function saveStudentInfo(e,id){e.preventDefault();const f=new FormData(e.target),s=students.find(x=>x.id===id);s.name=f.get('name');s.grade=Number(f.get('grade'));s.number=Number(f.get('number'));s.studentNo=studentClass(s)+pad(s.number);persist();closeModal();render();toast('학생 기본 정보가 저장되었습니다.');}
     let toastTimer=null;
