@@ -163,7 +163,7 @@
     };
     const mealCalendars={10:mealCalendar,11:novemberMealCalendar,12:decemberMealCalendar};
     const mealInfo={allergens:'알레르기 정보는 학교 급식표 원본을 확인하세요.'};
-    const decemberNote='<details class="card" style="margin-bottom:12px"><summary>알레르기 번호 안내 · 일부 원표 확인 필요</summary><p>사진에서 번호가 잘린 메뉴는 ‘원표 확인’으로 표시했습니다. 번호가 없는 메뉴도 알레르기가 있다면 학교에 확인하세요.</p><p>① 난류 ② 우유 ③ 메밀 ④ 땅콩 ⑤ 대두 ⑥ 밀 ⑦ 고등어 ⑧ 게 ⑨ 새우 ⑩ 돼지고기 ⑪ 복숭아 ⑫ 토마토 ⑬ 아황산류 ⑭ 호두 ⑮ 닭고기 ⑯ 쇠고기 ⑰ 오징어</p></details>';
+    const decemberNote='<details class="card" style="margin-bottom:12px"><summary>알레르기 번호 안내</summary><p>① 난류 ② 우유 ③ 메밀 ④ 땅콩 ⑤ 대두 ⑥ 밀 ⑦ 고등어 ⑧ 게 ⑨ 새우 ⑩ 돼지고기 ⑪ 복숭아 ⑫ 토마토 ⑬ 아황산류 ⑭ 호두 ⑮ 닭고기 ⑯ 쇠고기 ⑰ 오징어</p></details>';
     const pad = n => String(n).padStart(2,'0');
     const todayKey = (date=new Date()) => {const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const value=type=>parts.find(part=>part.type===type).value;return `${value('year')}-${value('month')}-${value('day')}`;};
     const attendanceTime = date => new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(date);
