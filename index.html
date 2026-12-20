@@ -655,55 +655,57 @@
       return role==='teacher' && user?.id==='t1' && sharedReady && sharedRef &&
         window.firebase?.auth().currentUser?.email==='hangidong.te@dadae.hs.kr';
     }
-    function demoPlan(state,room){
-      const roster=state.students||[], ids=new Set(roster.filter(s=>room==='all'||studentClass(s)===room).map(s=>s.id));
-      const rows=(state.offsetRequests||[]).filter(r=>ids.has(r.studentId)&&r.date===todayLabel()&&r.activityDate===todayKey());
-      const affected=roster.filter(s=>rows.some(r=>r.studentId===s.id)).map(s=>{
-        const restore=rows.filter(r=>r.studentId===s.id&&r.status==='completed').reduce((n,r)=>n+Number(r.deducted||0),0);
-        return {id:s.id,name:nameOf(s),before:s.demerit,after:s.demerit+restore};
-      });
-      return {room,version:state.resetVersion||0,affected,items:rows.map(r=>[r.id,r.status])};
+    function demoPlan(state,studentId){
+      const s=(state.students||[]).find(x=>x.id===studentId);
+      if(!s)return null;
+      const rows=(state.offsetRequests||[]).filter(r=>r.studentId===studentId);
+      const completed=rows.filter(r=>r.status==='completed');
+      const restore=completed.reduce((sum,r)=>{
+        const record=(state.records||[]).find(x=>x.studentId===studentId&&x.offsetId===r.id);
+        return sum+Number(r.deducted??record?.score??0);
+      },0);
+      const before=Number(s.demerit||0);
+      return {studentId,name:nameOf(s),before,after:before+restore,completed:completed.length,
+        version:state.resetVersion||0,items:rows.map(r=>[r.id,r.status,r.activityDate,r.deducted])};
     }
     function resetDemoState(state,plan){
       const ids=new Set(plan.items.map(item=>item[0]));
-      const next={...state,resetVersion:plan.version+1};
-      next.students=state.students.map(s=>{
-        const change=plan.affected.find(a=>a.id===s.id);
-        return change?{...s,demerit:change.after}:s;
-      });
-      next.offsetRequests=state.offsetRequests.filter(r=>!ids.has(r.id));
-      next.records=(state.records||[]).filter(r=>!ids.has(r.offsetId));
-      next.notifications=(state.notifications||[]).filter(n=>!ids.has(n.offsetId));
-      return next;
+      const keep=r=>r.studentId!==plan.studentId||!ids.has(r.offsetId);
+      return {...state,resetVersion:plan.version+1,
+        students:state.students.map(s=>s.id===plan.studentId?{...s,demerit:plan.after}:s),
+        offsetRequests:state.offsetRequests.filter(r=>r.studentId!==plan.studentId),
+        records:(state.records||[]).filter(keep),notifications:(state.notifications||[]).filter(keep)};
     }
     let shownPlan=null;
-    function showResetDemo(room=''){
+    function showResetDemo(studentId=''){
       if(!canResetDemo())return;
       const modal=document.getElementById('modal');
-      shownPlan=room?demoPlan(statePayload(),room):null;
-      const details=shownPlan?.affected.map(a=>`<p>${escapeHTML(a.name)} · 벌점 ${a.before}점 → ${a.after}점</p>`).join('');
-      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>오늘의 상쇄활동 시연 초기화</h2><button class="close" onclick="closeModal()">×</button></div>
-        <div class="edit-form"><label>시연한 학생의 반<select onchange="showResetDemo(this.value)"><option value="">반 선택</option>
-        ${classRooms.map(c=>`<option value="${c}" ${c===room?'selected':''}>${classLabel(c)}</option>`).join('')}
-        <option value="all" ${room==='all'?'selected':''}>전체 반</option></select></label>
-        <p>오늘 신청한 오늘 활동만 초기화합니다. 신청·인증 사진·처리 결과와 연결된 알림 및 상쇄 내역을 삭제하고 실제 차감한 벌점을 돌려줍니다. 등교 기록과 수동 상벌점은 유지됩니다.</p>
-        ${details|| (room?'해당하는 신청이 없습니다.':'')}
-        <button class="primary" style="background:#a32e32" ${details?'':'disabled'} onclick="confirmDemoReset(this)">${shownPlan?.items.length||0}건 초기화</button>
+      shownPlan=studentId?demoPlan(statePayload(),studentId):null;
+      const count=shownPlan?.items.length||0;
+      const options=teacherRoster().map(s=>{
+        const total=offsetRequests.filter(r=>r.studentId===s.id).length;
+        return `<option value="${escapeHTML(s.id)}" ${s.id===studentId?'selected':''}>${escapeHTML(nameOf(s))} · ${classLabel(studentClass(s))} ${s.number}번 · ${total}건</option>`;
+      }).join('');
+      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>상쇄활동 초기화</h2><button class="close" onclick="closeModal()">×</button></div>
+        <div class="edit-form"><label>학생 선택<select onchange="showResetDemo(this.value)"><option value="">학생을 선택하세요</option>${options}</select></label>
+        ${count?`<div class="card"><b>${escapeHTML(shownPlan.name)} · 전체 기간 ${count}건</b><p>상쇄 완료 ${shownPlan.completed}건 · 그 외 신청 ${count-shownPlan.completed}건</p>벌점 ${shownPlan.before}점 → ${shownPlan.after}점</div>`:studentId?'<p>이 학생은 상쇄활동 내역이 없습니다.</p>':''}
+        <p>선택한 학생의 모든 신청(대기·반려 포함), 인증 사진, 처리 결과와 관련 알림을 삭제합니다. 실제 상쇄된 벌점만 복구하고 등교 기록과 수동 상벌점은 유지합니다.</p>
+        <button class="primary" style="background:#a32e32" ${count?'':'disabled'} onclick="confirmDemoReset(this)">${count}건 초기화</button>
         <button class="secondary" onclick="closeModal()">취소</button></div></div>`;
       modal.classList.remove('hidden');
     }
     async function confirmDemoReset(button){
       const plan=shownPlan;
       if(!canResetDemo()||!plan?.items.length||button.disabled)return;
-      if(!confirm(`${plan.room==='all'?'전체 반':classLabel(plan.room)} · 오늘 상쇄활동 ${plan.items.length}건을 초기화할까요? 삭제한 사진과 신청은 복구할 수 없습니다.`))return;
+      if(!confirm(`${plan.name} 학생의 전체 기간 상쇄활동 ${plan.items.length}건을 초기화할까요? 삭제한 사진과 신청은 복구할 수 없습니다.`))return;
       button.disabled=true;
       try{
         const result=await sharedRef.transaction(current=>{
-          if(!current||!canResetDemo()||JSON.stringify(demoPlan(current,plan.room))!==JSON.stringify(plan))return;
+          if(!current||!canResetDemo()||JSON.stringify(demoPlan(current,plan.studentId))!==JSON.stringify(plan))return;
           return resetDemoState(current,plan);
         },undefined,false);
-        if(!result.committed){toast('기록이 변경됐습니다. 다시 확인해 주세요.');showResetDemo(plan.room);return;}
-        shownPlan=null;closeModal();toast('상쇄활동 시연 초기화 완료');
+        if(!result.committed){toast('기록이 변경됐습니다. 다시 확인해 주세요.');showResetDemo(plan.studentId);return;}
+        shownPlan=null;closeModal();toast('상쇄활동 초기화 완료');
       }catch(error){toast('초기화 실패 · 연결과 선생님 권한을 확인해 주세요.');}
       finally{button.disabled=false;}
     }
@@ -715,7 +717,7 @@
       else if(page==='requests')body=listPage('상쇄활동 알림',`일정 승인 ${pending.length}건 · 활동 인증 ${proofPending.length}건`,offsetRequests.length?offsetRequests.map(teacherRequestHTML).join(''):'<div class="empty">상쇄활동 신청 내역이 없습니다.</div>');
       else if(page==='community')body=communityHTML();
       if(canResetDemo()&&['home','requests'].includes(page)){
-        const resetButton='<button class="secondary" style="margin:12px 0;width:100%" onclick="showResetDemo()">상쇄활동 시연 초기화</button>';
+        const resetButton='<button class="secondary" style="margin:12px 0;width:100%" onclick="showResetDemo()">상쇄활동 초기화</button>';
         body=page==='home'?body.replace('<div class="section-title">',resetButton+'<div class="section-title">'):resetButton+body;
       }
       document.getElementById('appContent').innerHTML=body;markOffsetsSeen();if(page==='attendance')document.getElementById('appContent').insertAdjacentHTML('beforeend',teacherWeeklyAttendanceHTML());nav([{id:'home',icon:'⌂',label:'홈'},{id:'students',icon:'👥',label:'학생 관리'},{id:'attendance',icon:'✓',label:'등교 기록'},{id:'community',icon:'💬',label:'커뮤니티'},{id:'requests',icon:'🔔',label:'알림'}]);}
