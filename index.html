@@ -32,6 +32,8 @@
     .login-form { display:grid; gap:13px; margin-top:27px; }.login-form label { color:var(--muted); font-size:12px; font-weight:700; }.login-form input { width:100%; margin-top:6px; padding:14px; border:1px solid var(--line); border-radius:13px; background:#fff; color:var(--ink); }.login-form .remember { display:flex; align-items:center; gap:8px; margin:0; color:#4f675e; font-size:13px; font-weight:500; cursor:pointer; }.login-form .remember input { appearance:none; width:18px; height:18px; margin:0; padding:0; border-radius:6px; border:1.5px solid #adcabd; background:#fff; display:grid; place-content:center; }.login-form .remember input:checked { border-color:var(--green); background:var(--green); }.login-form .remember input:checked::after { content:'✓'; color:#fff; font-size:13px; font-weight:900; line-height:1; }.divider { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; margin:21px 0; }.divider::before,.divider::after { content:""; height:1px; flex:1; background:var(--line); }.oauth { display:grid; gap:10px; }.oauth button { display:flex; align-items:center; justify-content:center; gap:9px; padding:13px; background:#fff; border:1px solid var(--line); color:var(--ink); border-radius:13px; font-weight:700; }.oauth-mark { width:20px; height:20px; display:grid; place-items:center; font-weight:900; }.demo-note { margin-top:22px; padding:12px 14px; border-radius:13px; background:var(--soft-green); color:#35675a; font-size:12px; line-height:1.55; }
     .splash { min-height:100vh; display:grid; place-items:center; text-align:center; background:linear-gradient(160deg,#fff 0%,#f2fbf6 100%); }.splash-inner { animation:splash-in 1.05s cubic-bezier(.2,.8,.2,1) both; }.splash-logo { width:132px; height:132px; object-fit:cover; border-radius:38px; box-shadow:0 20px 38px #006b4d29; }.splash h1 { margin:18px 0 6px; color:var(--forest); font-family:'Jua','Arial Rounded MT Bold',sans-serif; font-size:37px; font-weight:400; letter-spacing:-1.8px; text-shadow:2px 2px 0 #c8f0dc; }.splash p { margin:0; font-size:13px; }.splash-tip { width:260px; min-height:38px; margin:29px auto 0 !important; color:#4b7668; font-size:12px !important; line-height:1.55; animation:tip-in .35s ease both; }.splash-tip.changing { animation:tip-change .3s ease both; }.splash-loading { width:40px; height:3px; margin:12px auto 0; border-radius:99px; overflow:hidden; background:#dbece4; }.splash-loading::after { content:""; display:block; height:100%; background:var(--green); animation:loading 3.9s ease-in-out forwards; transform-origin:left; }.splash-out { animation:splash-out .35s ease forwards; } @keyframes splash-in { from { opacity:0; transform:translateY(18px) scale(.94); } to { opacity:1; transform:none; } } @keyframes tip-in { from { opacity:0; } to { opacity:1; } } @keyframes tip-change { 50% { opacity:0; transform:translateY(3px); } 100% { opacity:1; transform:none; } } @keyframes splash-out { to { opacity:0; transform:scale(1.03); } } @keyframes loading { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .student-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%}.student-photo[hidden]{display:none}.photo-fallback{display:grid;place-items:center;width:100%;height:100%;color:var(--muted);font-size:12px}.photo-fallback[hidden]{display:none}.chip{display:none!important}.demo-qr{width:42px;height:42px;image-rendering:pixelated}.demo-barcode{flex:1;width:0;height:42px;object-fit:fill}.id-code{align-items:center}
+    .week-controls{display:flex;gap:5px;margin:14px 0}
+    .week-controls button{flex:auto;padding:10px 4px;background:#e6f3eb;color:#235e49;border-radius:10px;font-size:12px;font-weight:700}
     .timetable div{min-width:0;overflow-wrap:anywhere;line-height:1.25;padding:7px 2px}.timetable .head{white-space:nowrap}
     .meal-month-switch{display:flex;gap:8px;margin:14px 0}.meal-month-switch button{flex:1;padding:11px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:700}.meal-month-switch button.active{background:var(--green);border-color:var(--green);color:#fff}
     .toast{max-width:calc(100vw - 32px);width:max-content;text-align:center;line-height:1.45}
@@ -195,10 +197,10 @@
     }
     function schoolDayKey(date){return weekdayKeys[new Date(todayKey(date)+'T00:00:00Z').getUTCDay()];}
     function arrivalLimit(s,date=new Date()){
-      const lessons=timetables[studentClass(s)]?.[schoolDayKey(date)];
+      const lessons=lessonsFor(studentClass(s),todayKey(date));
       return s.grade===3 && lessons && !lessons[0] && lessons[1]?'09:40:00':'08:15:00';
     }
-    function nextClass(s,now=new Date()){const key=schoolDayKey(now),lessons=timetables[studentClass(s)]?.[key];if(!lessons)return null;const starts=['08:40','09:40','10:40','11:40','13:30','14:30','15:30'];const time=attendanceTime(now).slice(0,5);const index=starts.findIndex((start,i)=>time<start||time<['09:30','10:30','11:30','12:30','14:20','15:20','16:20'][i]);if(index<0)return null;const period=lessons.findIndex((subject,i)=>i>=index&&subject);return period<0?null:{period:period+1,subject:lessons[period],start:starts[period],day:key};}
+    function nextClass(s,now=new Date()){const key=schoolDayKey(now),lessons=lessonsFor(studentClass(s),todayKey(now));if(!lessons)return null;const starts=['08:40','09:40','10:40','11:40','13:30','14:30','15:30'];const time=attendanceTime(now).slice(0,5);const index=starts.findIndex((start,i)=>time<start||time<['09:30','10:30','11:30','12:30','14:20','15:20','16:20'][i]);if(index<0)return null;const period=lessons.findIndex((subject,i)=>i>=index&&subject);return period<0?null:{period:period+1,subject:lessons[period],start:starts[period],day:key};}
     const notices = [{title:'2026학년도 2학기 중간고사 안내',date:'2026.10.19'},{title:'교내 과학 탐구 발표회 참가 안내',date:'2026.10.16'},{title:'가을 현장체험학습 가정통신문',date:'2026.10.13'}];
     // 2026년 10월 21일 이후 학사 일정 (시간 수치 열 제외)
     const schedules = [
@@ -299,7 +301,7 @@
       sessionStorage.setItem(viewKey,JSON.stringify({id:user.id,page,room:selectedClass,month:selectedMealMonth}));
     }
     function restoreView(account){
-      const pages=role==='teacher'?['home','students','attendance','community','requests']:
+      const pages=role==='teacher'?['home','students','attendance','community','requests','meals','manageSchedule']:
         ['home','id','meals','timetable','community','my','points','schedule','notices','nfc'];
       let saved;
       try{saved=JSON.parse(sessionStorage.getItem(viewKey));}catch{return;}
@@ -365,7 +367,7 @@
       clearSession();
       if(sharedEnabled)try{await firebase.auth().signOut();}catch{loginError('로그아웃을 완료하지 못했습니다. 연결을 확인해 주세요.');}
     }
-    function clearSession(){seenRef=null;offsetSeen={};demoLetters={};seenObserver.disconnect();sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(viewKey);shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(reportRef)reportRef.off();reportRef=null;reports={};if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;user=null;role=null;show('roleScreen');}
+    function clearSession(){weekShift=0;scheduleRoom="34";seenRef=null;offsetSeen={};demoLetters={};seenObserver.disconnect();sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(viewKey);shownPlan=null;closeModal();sharedReady=false;localStorage.removeItem('dadaeRememberedEmail');if(sharedRef)sharedRef.off();if(reportRef)reportRef.off();reportRef=null;reports={};if(communityRef)communityRef.off();communityRef=null;communityData={};sharedRef=null;sharedReady=false;lastSharedRequestIds=null;lastSharedStatuses=null;user=null;role=null;show('roleScreen');}
     let inboxReady=false, demoLetters={}, letterOpen=false;
     const faculty=[['김다은','국어'],['이현우','수학'],['박유진','영어'],['최지훈','과학'],['정수빈','사회'],['오민재','체육'],['강하늘','진로 상담']];
     function letterSheet(i){
@@ -402,7 +404,19 @@
       if(!account||!user)return;
       const incoming=classRooms.find(room=>Object.entries(next[room]?.messages||{}).some(([k,m])=>!communityData[room]?.messages?.[k]&&m.senderEmail!==account.email));
       const room=communityRoom(),before=communityData[room],after=next[room];
+      const watched=role==='teacher'?scheduleRoom:room;
+      const plan=next[watched]?.schedule,changed=plan?.revision!==communityData[watched]?.schedule?.revision;
       communityData=next;
+      if(changed){
+        if(['manageSchedule','timetable','home','nfc'].includes(page))render();
+        if(role==='student'&&plan?.revision){
+          const key='lastSchedule-'+account.uid+'-'+room;
+          if(localStorage.getItem(key)!==plan.revision){
+            localStorage.setItem(key,plan.revision);
+            toast('📅 '+classLabel(room)+' · '+plan.note);
+          }
+        }
+      }
       if(inboxReady&&incoming)toast(classLabel(incoming)+' · 새 메시지가 도착했어요');
       inboxReady=true;
       if(page==='community'&&(JSON.stringify([before?.messages,before?.notices])!==JSON.stringify([after?.messages,after?.notices])))refreshChat();
@@ -507,20 +521,99 @@
       if(page==='home') body=`<div class="topbar"><div><h2>${nameOf(s)} 학생</h2><p class="welcome">다대고등학교 · 학번 ${s.studentNo}</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="id-card" onclick="page='id';render()"><div class="id-head">DADAE HIGH SCHOOL · MOBILE ID</div><div class="id-name">${nameOf(s)}</div><div class="id-info">${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</div><div class="chip"></div><div class="tap">⌁</div></div><div class="section-title"><h2>나의 상벌점</h2><button onclick="page='points';render()">자세히 보기</button></div><div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="section-title"><h2>학교 생활</h2></div><div class="quick"><button onclick="page='meals';render()"><i>🍱</i>급식</button><button onclick="page='timetable';render()"><i>🕐</i>시간표</button><button onclick="page='schedule';render()"><i>🗓️</i>일정</button><button onclick="page='id';render()"><i>⌁</i>등교</button></div><div class="section-title"><h2>오늘의 안내</h2></div><div class="card"><div class="list-item"><div class="list-icon">🍱</div><div><b>${meals.length?`${meals[1]||meals[0]} 외 ${Math.max(0,meals.length-1)}가지`:'오늘의 급식 정보가 없습니다.'}</b><small>${meals.length?mealInfo.allergens:'등록된 급식표를 확인해 주세요.'}</small></div></div><div class="list-item"><div class="list-icon">⏰</div><div><b>다음 수업 · 3교시 영어</b><small>10:20까지 교실로 이동하세요.</small></div></div>${scheduleHTML(currentDate,true)}</div>`;
       else if(page==='id') body=`<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">학생증</h1><p class="sub">나의 모바일 학생증을 확인하세요.</p><div class="physical-wrap">${studentCard(s)}</div><p class="id-caption">다대고등학교 모바일 학생증 · 본인 확인용</p><button class="primary" onclick="page='nfc';render()">등교 체크 시연하기</button>`;
       else if(page==='nfc') body=`<button class="back" onclick="page='id';render()">← 학생증</button><h1 class="page-title">등교 체크 시연</h1><p class="sub">실제 NFC 리더기 연결 없이 버튼으로 시연합니다. 한국 시간 ${arrivalLimit(s)}까지 정상 등교입니다.</p><div class="id-card"><div class="id-head">DADAE HIGH SCHOOL · MOBILE ID</div><div class="id-name">${nameOf(s)}</div><div class="id-info">${s.grade}학년 ${s.studentNo[1]}반 ${s.number?s.number+'번':''} · ${s.gender}학생</div><div class="chip"></div><div class="tap">⌁</div></div><div id="tagZone" class="card nfc-zone" style="margin-top:18px"><div class="nfc-orb">⌁</div><h2>${today?'오늘 등교 체크 완료':'등교체크를 아직 하지 않았습니다'}</h2><p>${today?'등교 체크 시각: '+today.time:'버튼을 누르면 현재 한국 시간으로 등교 체크를 기록합니다.'}</p>${today?`<div class="record ${today.late?'late-status':''}">${today.late?'⚠ 지각 · 벌점 1점':'✓ 정상 등교'} · ${todayLabel()}</div>`:`<button class="primary" onclick="nfcTag('${s.id}')">등교 체크 기록하기</button>`}</div>${weeklyAttendanceHTML(s.id)}`;
-      else if(page==='meals') body=`<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">급식</h1><p class="sub">오늘 및 월간 중식 식단</p><div class="card today-meal"><h2>오늘의 급식</h2><p class="sub" style="margin:4px 0 8px">${todayLabel()}</p>${meals.length?meals.map((m,i)=>`<div class="list-item"><div class="list-icon">${['🍚','🥣','🥬','🍗'][i]||'🍽️'}</div><b>${m}</b></div>`).join(''):'<div class="empty">오늘은 등록된 급식 정보가 없습니다.</div>'}</div><div class="section-title"><h2>${mealMonthLabel(selectedMealMonth)} 급식표</h2></div><div class="meal-month-switch" aria-label="급식표 월 선택"><button class="${selectedMealMonth===10?'active':''}" onclick="setMealMonth(10)">10월</button><button class="${selectedMealMonth===11?'active':''}" onclick="setMealMonth(11)">11월</button><button class="${selectedMealMonth===12?'active':''}" onclick="setMealMonth(12)">12월</button></div>${selectedMealMonth===12?decemberNote:''}<div class="meal-calendar">${mealMonth(selectedMealMonth)}</div>`;
-      else if(page==='timetable') {const next=nextClass(s);body=listPage('개인 시간표',next?`다음 수업 · ${next.period}교시 ${next.subject}`:'오늘 예정된 수업이 없습니다.',timetableView(s));}
+      else if(page==='meals') body=mealPage();
+      else if(page==='timetable') {const next=nextClass(s);body=listPage('개인 시간표',next?`다음 수업 · ${next.period}교시 ${escapeHTML(next.subject)}`:'오늘 예정된 수업이 없습니다.',timetableView(s));}
       else if(page==='schedule') body=listPage('학사 일정','오늘부터 남은 일정',scheduleHTML(currentDate));
       else if(page==='notices') body=listPage('학교 통신문','새로운 통신문 ${notices.length}건',notices.map(x=>`<div class="list-item"><div class="list-icon">📬</div><div><b>${x.title}</b><small>${x.date}</small></div></div>`).join(''));
       else if(page==='points') { const r=records.filter(r=>r.studentId===s.id); body=listPage('나의 상벌점','학생 계정에서는 조회만 가능합니다.',`<div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="history"><h3>변동 내역</h3>${r.length?r.map(r=>recordHTML(r)).join(''):'<div class="empty">등록된 변동 내역이 없습니다.</div>'}</div>`); }
       else if(page==='my') { const mine=offsetRequests.filter(r=>r.studentId===s.id); body=`<div class="topbar"><div><h2>MY</h2><p class="welcome">${nameOf(s)} 학생의 학교생활 관리</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="section-title"><h2>나의 상벌점</h2><button onclick="page='points';render()">상세 보기</button></div><div class="summary"><div class="card stat"><small>상점</small><strong class="merit">+${s.merit}</strong></div><div class="card stat"><small>벌점</small><strong class="demerit">-${s.demerit}</strong></div></div><div class="section-title"><h2>벌점 상쇄활동</h2></div><div class="card"><b>상쇄활동 신청</b><p style="font-size:13px">봉사·캠페인 활동으로 벌점 상쇄를 신청할 수 있습니다. 생활안전부 승인 후 반영됩니다.</p><button class="primary" onclick="openOffsetRequest('${s.id}')">상쇄활동 신청하기</button>${s.demerit===0?'<p style="font-size:11px;margin:10px 0 0">현재 벌점이 0점입니다. 활동 신청은 가능하지만 승인 시 차감할 벌점은 없습니다.</p>':''}</div><div class="history"><h3>신청 내역</h3>${mine.length?mine.map(requestHTML).join(''):'<div class="empty">상쇄활동 신청 내역이 없습니다.</div>'}</div>`; }
       else if(page==='community')body=communityHTML();
-      document.getElementById('appContent').innerHTML=body;if(page==='home'){const next=nextClass(s),row=[...document.querySelectorAll('#appContent .list-item')].find(item=>item.querySelector('.list-icon')?.textContent==='⏰');if(row){row.querySelector('b').textContent=next?`다음 수업 · ${next.period}교시 ${next.subject}`:'오늘 예정된 수업이 없습니다.';row.querySelector('small').textContent=next?`예상 시작 ${next.start} · ${s.grade}학년 ${s.studentNo.slice(1,2)}반`:s.grade===3&&['tue','wed','thu','fri'].includes(schoolDayKey())?'4교시 종료 · 점심 식사 후 하교':'시간표에서 다른 요일을 확인해 주세요.';}}nav([{id:'home',icon:'⌂',label:'홈'},{id:'id',icon:'⌁',label:'학생증'},{id:'meals',icon:'🍱',label:'급식'},{id:'timetable',icon:'🕐',label:'시간표'},{id:'community',icon:'💬',label:'우리 반'},{id:'my',icon:'◉',label:'MY'}]); }
+      document.getElementById('appContent').innerHTML=body;if(page==='home'){const next=nextClass(s),row=[...document.querySelectorAll('#appContent .list-item')].find(item=>item.querySelector('.list-icon')?.textContent==='⏰');if(row){row.querySelector('b').textContent=next?`다음 수업 · ${next.period}교시 ${next.subject}`:'오늘 예정된 수업이 없습니다.';row.querySelector('small').textContent=next?`예상 시작 ${next.start} · ${s.grade}학년 ${s.studentNo.slice(1,2)}반`:'시간표에서 다른 요일을 확인해 주세요.';}}nav([{id:'home',icon:'⌂',label:'홈'},{id:'id',icon:'⌁',label:'학생증'},{id:'meals',icon:'🍱',label:'급식'},{id:'timetable',icon:'🕐',label:'시간표'},{id:'community',icon:'💬',label:'우리 반'},{id:'my',icon:'◉',label:'MY'}]); }
     const studentPhotos={s1:'qkrskqls.jpg',s2:'tjdusdk.jpg',s3:'wjdrldud.jpg',s4:'student-4.jpg',
       s10:'student-10.png',s8:'student-8.png',s9:'student-9.png',
       s7:'student-7.png',s6:'student-6.png',s5:'student-5.png'
     };
     function studentCard(s){return `<article class="physical-id"><div class="physical-title">학생증</div><div class="physical-photo">${studentPhotos[s.id]?`<img class="student-photo" src="./${encodeURIComponent(studentPhotos[s.id])}" alt="${nameOf(s)} 학생증 사진" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="photo-fallback" hidden>사진 준비 중</span>`:'<span class="photo-fallback">사진 준비 중</span>'}</div><div class="physical-name"><span>성명</span><b>${nameOf(s)}</b></div><div class="physical-meta"><div><span>학번</span><b>${s.studentNo}</b></div><div><span>학적</span><b>${s.grade}학년 ${s.studentNo.slice(1,2)}반 ${s.number?s.number+'번':''}</b></div></div><div class="id-code"><img class="demo-qr" src="./demo-student-qr.png" alt="시연용 QR 코드"><img class="demo-barcode" src="./demo-student-barcode.svg" alt="시연용 바코드"></div><div class="physical-school"><span>다대고등학교</span><small>DADAE HIGH SCHOOL</small></div></article>`;}
-    function timetableView(s){if(!timetables[studentClass(s)])return '<p class="nutrition">우리 반 시간표 등록 예정입니다.</p>';const schedule=timetables[studentClass(s)],next=nextClass(s),days=[['월','mon'],['화','tue'],['수','wed'],['목','thu'],['금','fri']];return `${s.grade===3?'<p class="nutrition">수능 후 일정 · 화·수·금은 2교시 등교, 목요일은 1교시 등교입니다. 화~금은 4교시 후 점심을 먹고 하교합니다. 월요일은 현장체험학습 후 5~6교시 봉사활동이 있습니다.</p>':''}<div class="timetable"><div class="head">교시</div>${days.map(d=>`<div class="head">${d[0]}</div>`).join('')}${(s.grade===3?[1,2,3,4,5,6]:[1,2,3,4,5,6,7]).map((period,i)=>`<div class="head">${period}</div>${days.map(d=>`<div class="${next?.period===period&&next.day===d[1]?'next':''}">${schedule[d[1]][i]||'—'}</div>`).join('')}`).join('')}</div><p class="nutrition">${s.grade}학년 ${s.studentNo.slice(1,2)}반 시간표 · 초록 테두리는 다음 수업입니다.</p>`;}
+    let scheduleRoom='34',weekShift=0;
+    const schoolDays=['mon','tue','wed','thu','fri'];
+    const dayText=k=>'월화수목금'[schoolDays.indexOf(k)]+'요일';
+    const dayOf=iso=>weekdayKeys[new Date(iso+'T00:00:00Z').getUTCDay()];
+    function lessonsFor(room,iso,weekly=false){
+      const day=dayOf(iso),base=timetables[room]?.[day],plan=communityData[room]?.schedule;
+      if(!base)return null;
+      return Array.from({length:7},(_,i)=>{
+        const field='p'+(i+1);
+        return ((!weekly?plan?.[iso]?.[field]:undefined)??plan?.[day]?.[field]??base[i]??'');
+      });
+    }
+    function timetableView(s,editing=false){
+      const room=studentClass(s),next=nextClass(s),plan=communityData[room]?.schedule;
+      const dates=schoolWeekDates().map(({key})=>{
+        const d=new Date(key+'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate()+weekShift*7);
+        return d.toISOString().slice(0,10);
+      });
+      const columns=dates.map(iso=>lessonsFor(room,iso));
+      const header=`<div class="week-controls"><button onclick="weekShift--;render()">‹ 이전</button><button onclick="weekShift=0;render()">${dates[0].slice(5)} ~ ${dates[4].slice(5)} · 이번 주로</button><button onclick="weekShift++;render()">다음 ›</button></div>`;
+      const grid=`<div class="timetable"><div class="head">교시</div>${dates.map((iso,i)=>`<div class="head">${'월화수목금'[i]}<br>${iso.slice(5).replace('-','/')}</div>`).join('')}
+        ${Array.from({length:7},(_,i)=>`<div class="head">${i+1}</div>`+columns.map((col,j)=>{
+          const iso=dates[j],field='p'+(i+1),changed=plan?.[iso]?.[field]!=null||plan?.[schoolDays[j]]?.[field]!=null;
+          return `<div class="${iso===todayKey()&&next?.period===i+1?'next':''}" style="${changed?'background:#fff1cf;color:#754a0d;':''}">${escapeHTML(col[i]||'—')}</div>`;
+        }).join('')).join('')}</div>`;
+      const edit=editing?`<div class="section-title"><h2>수업 변경</h2></div><div class="edit-form"><label>날짜 선택<input id="editDay" type="date" value="${dates.includes(todayKey())?todayKey():dates[0]}"></label>
+        <div class="week-controls"><button onclick="editSchedule(false)">이 날짜만 변경</button><button onclick="editSchedule(true)">매주 같은 요일 변경</button></div></div>`:'';
+      const notice=!editing&&plan?.note?`<p class="nutrition">📅 최근 알림 · ${escapeHTML(plan.note)}</p>`:'';
+      return notice+header+grid+`<p class="nutrition">노란색은 변경 수업, 초록 테두리는 오늘의 다음 수업입니다. 날짜별 변경이 매주 반복되는 수업보다 우선합니다.</p>${s.grade===3?'<p class="nutrition">수능 후 기본 일정 · 화·수·금 2교시 등교, 목요일 1교시 등교, 화~금 점심 후 하교. 특별 일정은 시간표를 확인하세요.</p>':''}`+edit;
+    }
+    function teacherSchedule(){
+      return listPage('시간표 관리','학급과 날짜를 선택해 수업을 변경할 수 있어요.',
+        `<div><label class="edit-form">학급<select onchange="scheduleRoom=this.value;render()">${Object.keys(timetables).map(id=>`<option value="${id}" ${id===scheduleRoom?'selected':''}>${classLabel(id)}</option>`).join('')}</select></label>
+        ${timetableView({grade:Number(scheduleRoom[0]),studentNo:scheduleRoom},true)}</div>`);
+    }
+    function editSchedule(weekly){
+      if(role!=='teacher'||!inboxReady)return toast('시간표 연결을 확인해 주세요.');
+      const room=scheduleRoom,iso=document.getElementById('editDay').value,day=dayOf(iso);
+      if(!schoolDays.includes(day))return toast('월요일부터 금요일 사이의 날짜를 선택해 주세요.');
+      const target=weekly?day:iso,label=weekly?'매주 '+dayText(day):iso+' '+dayText(day);
+      const original=lessonsFor(room,iso,weekly),modal=document.getElementById('modal');
+      modal.innerHTML=`<div class="sheet"><div class="sheet-head"><h2>${classLabel(room)} · ${label}</h2><button class="close" onclick="closeModal()">×</button></div>
+        <p class="nutrition">과목이나 특별 일정(예: 현장체험학습)을 입력하세요. 빈칸으로 저장하면 휴강입니다.</p>
+        <form class="edit-form" id="lessonEditor">${original.map((v,i)=>`<label>${i+1}교시<input maxlength="40" name="p${i+1}" value="${escapeHTML(v)}" placeholder="수업 없음"></label>`).join('')}
+        <button class="primary">변경 저장</button><button type="button" class="secondary">${weekly?'이 요일의 기본 시간표 복구':'이 날짜의 변경 취소'}</button></form></div>`;
+      modal.classList.remove('hidden');
+      const form=document.getElementById('lessonEditor');
+      async function save(reset){
+        if(role!=='teacher'||!inboxReady)return;
+        const patch={},fields=new FormData(form);
+        original.forEach((v,i)=>{
+          const field='p'+(i+1),value=fields.get(field).trim();
+          if(!reset&&value!==v)patch[target+'/'+field]=value;
+        });
+        if(reset){
+          if(!communityData[room]?.schedule?.[target])return toast('복구할 변경 사항이 없습니다.');
+          if(!confirm(classLabel(room)+' '+label+' 변경 내역을 지울까요?'))return;
+          patch[target]=null;
+        }
+        if(!Object.keys(patch).length)return toast('변경된 수업이 없습니다.');
+        const ref=firebase.database().ref('classCommunities/'+room+'/schedule');
+        patch.revision=ref.push().key;
+        patch.note=label+(reset?' 시간표 복구':' 시간표 변경');
+        form.querySelectorAll('button').forEach(b=>b.disabled=true);
+        try{
+          await ref.update(patch);
+          if(form.isConnected){
+            weekShift=Math.floor((Date.parse(iso)-Date.parse(schoolWeekDates()[0].key))/604800000);
+            closeModal();render();toast('시간표를 저장했습니다.');
+          }
+        }catch{
+          form.querySelectorAll('button').forEach(b=>b.disabled=false);
+          toast('시간표를 저장하지 못했습니다. 연결과 권한을 확인해 주세요.');
+        }
+      }
+      form.onsubmit=e=>{e.preventDefault();save(false);};
+      form.querySelector('.secondary').onclick=()=>save(true);
+    }
+    function mealPage(){const meals=menuForToday()||[];return `<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">급식</h1><p class="sub">오늘 및 월간 중식 식단</p><div class="card today-meal"><h2>오늘의 급식</h2><p class="sub" style="margin:4px 0 8px">${todayLabel()}</p>${meals.length?meals.map((m,i)=>`<div class="list-item"><div class="list-icon">${['🍚','🥣','🥬','🍗'][i]||'🍽️'}</div><b>${m}</b></div>`).join(''):'<div class="empty">오늘은 등록된 급식 정보가 없습니다.</div>'}</div><div class="section-title"><h2>${mealMonthLabel(selectedMealMonth)} 급식표</h2></div><div class="meal-month-switch" aria-label="급식표 월 선택"><button class="${selectedMealMonth===10?'active':''}" onclick="setMealMonth(10)">10월</button><button class="${selectedMealMonth===11?'active':''}" onclick="setMealMonth(11)">11월</button><button class="${selectedMealMonth===12?'active':''}" onclick="setMealMonth(12)">12월</button></div>${selectedMealMonth===12?decemberNote:''}<div class="meal-calendar">${mealMonth(selectedMealMonth)}</div>`;}
     function mealMonth(month){const today=todayKey(),calendar=mealCalendars[month];return Object.entries(calendar).map(([day,menu])=>{const isToday=today===`2026-${pad(month)}-${pad(day)}`;return `<article class="meal-day ${isToday?'today':''}"><div class="meal-date">${month}월 ${day}일${isToday?'<small>오늘</small>':''}</div><div class="meal-menu">${menu.map(item=>`<div>${item}</div>`).join('')}</div></article>`;}).join('') + (month===12?'<article class="meal-day"><div class="meal-date">12월 25일</div><div class="meal-menu">크리스마스 · 급식 없음</div></article>':'');}
     function listPage(title,sub,content){return `<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">${title}</h1><p class="sub">${sub}</p><div class="card">${content}</div>`;}
     function recordHTML(r){const delta=r.delta ?? (r.type==='merit'?r.score:-r.score);return `<div class="list-item"><div class="list-icon">${r.type==='merit'?'✨':'⚠️'}</div><div><b>${r.reason}</b><small>${r.date} · 한기동 선생님</small></div><span class="value ${delta>=0?'merit':'demerit'}">${delta>0?'+':''}${delta}</span></div>`;}
@@ -614,7 +707,9 @@
       }catch(error){toast('초기화 실패 · 연결과 선생님 권한을 확인해 주세요.');}
       finally{button.disabled=false;}
     }
-    function renderTeacher(){const pending=offsetRequests.filter(r=>r.status==='pending'),proofPending=offsetRequests.filter(r=>r.status==='proof-pending'),alertCount=offsetRequests.filter(unreadOffset).length;let body='';if(page==='home')body=`<div class="topbar"><div><h2>한기동 선생님</h2><p class="welcome">수학 · 3학년 4반 담임 · 생활안전부 부장</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="card" style="background:linear-gradient(135deg,#fff7df,#fff);border-color:#f5dfab"><b>학생 생활기록 관리</b><p style="font-size:13px;margin-bottom:0">학생별 상벌점을 조회하고 즉시 수정할 수 있습니다.</p></div><button class="card ${alertCount?'notification-alert':''}" style="width:100%;text-align:left;margin-top:12px" onclick="page='requests';render()"><b>🔔 새 상쇄활동 알림 ${alertCount}건</b><p style="font-size:13px;margin:5px 0 0">${pending.length+proofPending.length?`일정 승인 ${pending.length}건 · 활동 인증 ${proofPending.length}건`:'새로운 상쇄활동 알림이 없습니다.'}</p></button><div class="section-title"><h2>관리 학생</h2><button onclick="page='students';render()">전체 보기</button></div>${teacherRoster().map(teacherRow).join('')}<div class="section-title"><h2>오늘의 등교</h2></div><div class="card"><b>${attendance.filter(a=>a.date===todayKey()&&a.checkedAt).length}명</b> <small>오늘 등교 완료</small></div>`;
+    function renderTeacher(){const pending=offsetRequests.filter(r=>r.status==='pending'),proofPending=offsetRequests.filter(r=>r.status==='proof-pending'),alertCount=offsetRequests.filter(unreadOffset).length;let body='';if(page==='home')body=`<div class="topbar"><div><h2>한기동 선생님</h2><p class="welcome">수학 · 3학년 4반 담임 · 생활안전부 부장</p></div><button class="logout" onclick="logout()">로그아웃</button></div><div class="card" style="background:linear-gradient(135deg,#fff7df,#fff);border-color:#f5dfab"><b>학생 생활기록 관리</b><p style="font-size:13px;margin-bottom:0">학생별 상벌점을 조회하고 즉시 수정할 수 있습니다.</p></div><div class="week-controls"><button onclick="weekShift=0;page='manageSchedule';render()">📅 시간표 관리</button><button onclick="page='meals';render()">🍱 급식 메뉴</button></div><button class="card ${alertCount?'notification-alert':''}" style="width:100%;text-align:left;margin-top:12px" onclick="page='requests';render()"><b>🔔 새 상쇄활동 알림 ${alertCount}건</b><p style="font-size:13px;margin:5px 0 0">${pending.length+proofPending.length?`일정 승인 ${pending.length}건 · 활동 인증 ${proofPending.length}건`:'새로운 상쇄활동 알림이 없습니다.'}</p></button><div class="section-title"><h2>관리 학생</h2><button onclick="page='students';render()">전체 보기</button></div>${teacherRoster().map(teacherRow).join('')}<div class="section-title"><h2>오늘의 등교</h2></div><div class="card"><b>${attendance.filter(a=>a.date===todayKey()&&a.checkedAt).length}명</b> <small>오늘 등교 완료</small></div>`;
+      else if(page==='manageSchedule')body=teacherSchedule();
+      else if(page==='meals')body=mealPage();
       else if(page==='students')body=`<button class="back" onclick="page='home';render()">← 홈</button><h1 class="page-title">학생 관리</h1><p class="sub">상벌점 부여·차감 및 학생 정보 수정</p><input class="filter" placeholder="이름으로 학생 찾기" oninput="filterStudents(this.value)"><div id="studentRows">${teacherRoster().map(teacherRow).join('')}</div>`;
       else if(page==='attendance')body=listPage('등교 기록',todayLabel(),attendance.filter(a=>a.date===todayKey()&&a.checkedAt).length?attendance.filter(a=>a.date===todayKey()&&a.checkedAt).map(a=>{const s=students.find(x=>x.id===a.studentId);return `<div class="list-item"><div class="list-icon">${a.late?'⚠':'✓'}</div><div><b>${nameOf(s)}</b><small>등교 체크 시연 · ${a.time}</small></div><span class="${a.late?'demerit':'merit'}">${a.late?'지각 · 벌점 1점':'정상 등교'}</span></div>`}).join(''):'<div class="empty">오늘 등교 체크 기록이 없습니다.</div>');
       else if(page==='requests')body=listPage('상쇄활동 알림',`일정 승인 ${pending.length}건 · 활동 인증 ${proofPending.length}건`,offsetRequests.length?offsetRequests.map(teacherRequestHTML).join(''):'<div class="empty">상쇄활동 신청 내역이 없습니다.</div>');

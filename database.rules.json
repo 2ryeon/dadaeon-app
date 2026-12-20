@@ -27,6 +27,21 @@
               ".write": "((auth != null && auth.token.email === 'hangidong.te@dadae.hs.kr') || (auth != null && (($classId === '11' && auth.token.email === 'parknabin.st@dadae.hs.kr') || ($classId === '11' && auth.token.email === 'seoyeona.st@dadae.hs.kr') || ($classId === '27' && auth.token.email === 'jeonggiyeong.st@dadae.hs.kr') || ($classId === '34' && auth.token.email === 'josoyeong.st@dadae.hs.kr') || ($classId === '37' && auth.token.email === 'anjunhyeok.st@dadae.hs.kr') || ($classId === '34' && auth.token.email === 'yunseohyeon.st@dadae.hs.kr') || ($classId === '31' && auth.token.email === 'hanjiwoo.st@dadae.hs.kr') || ($classId === '28' && auth.token.email === 'choiminseo.st@dadae.hs.kr') || ($classId === '27' && auth.token.email === 'choidoyun.st@dadae.hs.kr') || ($classId === '16' && auth.token.email === 'kimseoyun.st@dadae.hs.kr')))) && auth.uid === $uid && newData.val() === true && root.child('classCommunities').child($classId).child('messages').child($messageId).exists() && root.child('classCommunities').child($classId).child('messages').child($messageId).child('senderEmail').val() !== auth.token.email"
             }
           }
+        },
+        "schedule": {
+          ".write": "auth != null && auth.token.email === 'hangidong.te@dadae.hs.kr'",
+          "revision": {
+            ".validate": "newData.isString()"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "$day": {
+            ".validate": "$day.matches(/^(mon|tue|wed|thu|fri|[0-9]{4}-[0-9]{2}-[0-9]{2})$/) && newData.hasChildren()",
+            "$period": {
+              ".validate": "$period.matches(/^p[1-7]$/) && newData.isString() && newData.val().length <= 40"
+            }
+          }
         }
       }
     },
