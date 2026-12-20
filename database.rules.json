@@ -40,6 +40,13 @@
           }
         }
       }
+    },
+    "teacherOffsetSeen": {
+      ".read": "auth != null && auth.token.email === 'hangidong.te@dadae.hs.kr'",
+      "$request": {
+        ".write": "auth != null && auth.token.email === 'hangidong.te@dadae.hs.kr'",
+        ".validate": "newData.isString() && newData.val().length <= 128"
+      }
     }
   }
 }
